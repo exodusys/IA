@@ -72,90 +72,390 @@ var h=document.head,m1=document.createElement('meta');m1.name='theme-color';m1.c
   <section class="view" id="v-tickets"><h2>Tickets</h2><div class="card glass"><div class="row between"><div><b id="regionName">Région</b><div class="muted" style="font-size:12px">Ticket SMS selon ta position</div></div><button class="btn ghost sm" onclick="locate(true)">📍</button></div></div><h3>Tickets disponibles</h3><div class="card glass" id="smsList"></div><h3>Autres régions</h3><div class="card glass" id="smsOther"></div><p class="muted" style="font-size:12px;margin:6px">Tarifs et mots-clés indicatifs : vérifie auprès de l'opérateur avant l'envoi. Le ticket SMS est facturé sur ta facture mobile (abonnement suisse requis).</p></section>
 
   
-  <section class="view" id="v-parametres"><div class="row between"><h2>Paramètres</h2><button class="info-btn" onclick="toggleInfo(true)" aria-label="Informations">i</button></div><h3>Apparence</h3><div class="card glass"><div class="set"><span>Style</span><div class="seg" id="styleSeg"><button data-v="round">Arrondi</button><button data-v="classic">Classique</button></div></div><div class="set"><span>Thème</span><div class="seg" id="themeSeg"><button data-v="light">Clair</button><button data-v="dark">Sombre</button><button data-v="auto">Auto</button></div></div><div class="set"><span>Couleur d'accent</span><input type="color" id="accent" style="width:44px;height:30px;border:none;background:none"></div></div><h3>Liquid Glass</h3><div class="card glass"><div class="set"><span>Activer l'effet</span><label class="switch"><input type="checkbox" id="glassOn"><span></span></label></div><div class="set"><span>Flou</span><input type="range" id="blur" min="0" max="100"><output class="range-value" id="blurValue" for="blur">20%</output></div><div class="set"><span>Transparence</span><input type="range" id="alpha" min="0" max="100"><output class="range-value" id="alphaValue" for="alpha">80%</output></div><div class="set"><span>Saturation</span><input type="range" id="sat" min="0" max="100"><output class="range-value" id="satValue" for="sat">0%</output></div></div><div class="card glass"><b style="font-size:19px">Logo de l'application</b><div class="muted" style="font-size:13px;margin:4px 0 10px">Choisissez le logo affiché en haut de l'écran.</div><div class="picker2 logos" id="logoPicker"></div></div><div class="card glass"><b style="font-size:19px">Fond d'écran</b><div class="muted" style="font-size:13px;margin:4px 0 10px">Fond affiché derrière l'application, avec ou sans effet Liquid Glass.</div><div class="picker2 walls" id="wallPicker"></div></div><h3>Itinéraires</h3><div class="card glass"><div class="set"><div><b>🚏 Arrêt le plus proche</b><div class="muted" style="font-size:12px" id="nearestTxt"></div></div><label class="switch"><input type="checkbox" id="nearestOn" onchange="setNearestOnly(this.checked)"><span></span></label></div></div><h3>Données</h3><div class="card glass"><div class="set" style="flex-direction:column;align-items:stretch;gap:8px"><div><b>🛰️ Transitland</b><div class="muted" style="font-size:12px">Arrêts et départs via ton worker Cloudflare (la clé API reste dans le worker)</div></div><input id="tlProxy" type="url" inputmode="url" placeholder="https://transitland.ton-compte.workers.dev" style="width:100%" onchange="S.settings.tlProxy=this.value.trim();save();tlKeyCache.clear();toast('Worker Transitland enregistré')"></div></div><h3>Tickets</h3><div class="card glass"><div class="set"><div><b>🎫 Tickets SMS</b><div class="muted" style="font-size:12px">Affiche l'onglet Tickets quand un service SMS existe dans ton canton</div></div><label class="switch"><input type="checkbox" id="smsOn" onchange="setSmsTab(this.checked)"><span></span></label></div></div><h3>Capteurs</h3><div class="card glass"><div class="set"><div><b>📍 Localisation</b><div class="sstat" id="geoStat"></div></div><label class="switch"><input type="checkbox" id="geoOn" onchange="setGeo(this.checked)"><span></span></label></div><div class="set"><div><b>🧭 Mouvement et orientation</b><div class="sstat" id="motStat"></div></div><label class="switch"><input type="checkbox" id="motOn" onchange="setMotion(this.checked)"><span></span></label></div></div><h3>Données</h3><div class="card glass"><div class="set"><div><b>🧹 Vider le cache</b><div class="muted" style="font-size:12px" id="cacheTxt">Couleurs des lignes, quais et voies, trajets des véhicules…</div></div><button class="btn ghost sm" type="button" onclick="clearDataCache()">Vider</button></div></div><input type="file" id="fileIn" accept="image/*" hidden></section></main>
+  <section class="view" id="v-parametres"><div class="row between"><h2>Paramètres</h2><button class="info-btn" onclick="toggleInfo(true)" aria-label="Informations">i</button></div><h3>Apparence</h3><div class="card glass"><div class="set"><span>Style</span><div class="seg" id="styleSeg"><button data-v="round">Arrondi</button><button data-v="classic">Classique</button></div></div><div class="set"><span>Thème</span><div class="seg" id="themeSeg"><button data-v="light">Clair</button><button data-v="dark">Sombre</button><button data-v="auto">Auto</button></div></div><div class="set"><span>Couleur d'accent</span><input type="color" id="accent" style="width:44px;height:30px;border:none;background:none"></div></div><h3>Liquid Glass</h3><div class="card glass"><div class="set"><span>Activer l'effet</span><label class="switch"><input type="checkbox" id="glassOn"><span></span></label></div><div class="set"><span>Flou</span><input type="range" id="blur" min="0" max="100"><output class="range-value" id="blurValue" for="blur">20%</output></div><div class="set"><span>Transparence</span><input type="range" id="alpha" min="0" max="100"><output class="range-value" id="alphaValue" for="alpha">80%</output></div><div class="set"><span>Saturation</span><input type="range" id="sat" min="0" max="100"><output class="range-value" id="satValue" for="sat">0%</output></div></div><div class="card glass"><b style="font-size:19px">Logo de l'application</b><div class="muted" style="font-size:13px;margin:4px 0 10px">Choisissez le logo affiché en haut de l'écran.</div><div class="picker2 logos" id="logoPicker"></div></div><div class="card glass"><b style="font-size:19px">Fond d'écran</b><div class="muted" style="font-size:13px;margin:4px 0 10px">Fond affiché derrière l'application, avec ou sans effet Liquid Glass.</div><div class="picker2 walls" id="wallPicker"></div></div><h3>Itinéraires</h3><div class="card glass"><div class="set"><div><b>🚏 Arrêt le plus proche</b><div class="muted" style="font-size:12px" id="nearestTxt"></div></div><label class="switch"><input type="checkbox" id="nearestOn" onchange="setNearestOnly(this.checked)"><span></span></label></div></div><h3>Tickets</h3><div class="card glass"><div class="set"><div><b>🎫 Tickets SMS</b><div class="muted" style="font-size:12px">Affiche l'onglet Tickets quand un service SMS existe dans ton canton</div></div><label class="switch"><input type="checkbox" id="smsOn" onchange="setSmsTab(this.checked)"><span></span></label></div></div><h3>Capteurs</h3><div class="card glass"><div class="set"><div><b>📍 Localisation</b><div class="sstat" id="geoStat"></div></div><label class="switch"><input type="checkbox" id="geoOn" onchange="setGeo(this.checked)"><span></span></label></div><div class="set"><div><b>🧭 Mouvement et orientation</b><div class="sstat" id="motStat"></div></div><label class="switch"><input type="checkbox" id="motOn" onchange="setMotion(this.checked)"><span></span></label></div></div><h3>Données</h3><div class="card glass"><div class="set"><div><b>🧹 Vider le cache</b><div class="muted" style="font-size:12px" id="cacheTxt">Couleurs des lignes, quais et voies, trajets des véhicules…</div></div><button class="btn ghost sm" type="button" onclick="clearDataCache()">Vider</button></div></div><input type="file" id="fileIn" accept="image/*" hidden></section></main>
 
 <nav class="glass" id="tabs"><button data-v="horaires" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Horaires</button><button data-v="suivis" id="tabSuivis"><span class="tab-badge" id="suivisBadge"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Suivis</button><button data-v="parcours"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/></svg>Parcours</button><button data-v="tickets" id="tabTickets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8a2 2 0 0 0 0 4v0a2 2 0 0 1 0 4v2h18v-2a2 2 0 0 1 0-4 2 2 0 0 0 0-4V6H3z"/><path d="M14 6v12" stroke-dasharray="2 2"/></svg>Tickets</button><button data-v="parametres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Paramètres</button></nav>
 <script>(function(){try{var t=localStorage.getItem('bd_tab');if(!t||t==='horaires')return;var v=document.getElementById('v-'+t),b=document.querySelector('#tabs button[data-v="'+t+'"]');if(!v||!b||b.offsetParent===null)return;document.querySelectorAll('.view').forEach(function(e){e.classList.toggle('active',e===v)});document.querySelectorAll('#tabs button').forEach(function(e){e.classList.toggle('active',e===b)});var st=document.createElement('style');st.id='bootNoAnim';st.textContent='.view{animation:none!important}';document.head.appendChild(st);addEventListener('load',function(){setTimeout(function(){st.remove()},400)})}catch(e){}})();</script>
 
 
-<div id="mapView"><div id="map"></div><div class="map-bar glass"><button class="map-btn" onclick="closeMap()">✕</button><div class="t"><span id="mapTitle"></span><small id="mapSub"></small></div><div class="map-rcol"><button type="button" class="home-btn" onclick="goHome()" aria-label="Accueil — revenir aux dalles" title="Revenir aux dalles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v12h5v-7h4v7h5V9"/></svg></button><button type="button" id="mapAl" class="leg-al map-al-btn" aria-label="Infos trafic" style="display:none"></button></div></div><div class="map-ctrl glass"><button class="map-btn" id="btnFollow" onclick="toggleFollowVeh()" title="Suivre le véhicule" style="display:none">🚌</button><button class="map-btn" id="btnTheme" onclick="toggleMapTheme()">🌙</button><button class="map-btn" id="btnBld" onclick="toggleBuildings()" title="Bâtiments 3D">🏢</button><button class="map-btn" id="btn3d" onclick="toggle3D()" style="font-size:13px;font-weight:800">3D</button><button class="map-btn" onclick="mapFit()">⤢</button></div><div class="map-steps glass" id="mapSteps"></div><div class="walk-card glass" id="walkCard"><div class="row between"><div><b id="walkTitle">Marche jusqu'à l'arrêt</b><div class="muted" id="walkInfo" style="font-size:13px"></div></div><button class="btn sm" id="walkBtn" onclick="toggleNav()">▶︎ Lancer</button></div></div></div><div id="infoView" class="info-view"><div class="info-sheet glass"><div class="info-head"><b>Informations</b><button class="map-btn" onclick="toggleInfo(false)">✕</button></div><div class="info-body"><h4>🕒 Horaires</h4><ul><li><b>Appui court sur une dalle</b> : prochains trajets depuis ta position vers cette destination.</li><li><b>Appui long puis glisser</b> d'une dalle vers une autre : trajets entre ces deux destinations. Une ligne relie les deux dalles tant que la paire est sélectionnée.</li><li><b>Date et heure</b> : le champ en haut de la liste permet de choisir un autre horaire. « Maintenant » revient à l'heure actuelle.</li><li><b>Chaque trajet</b> : ligne et direction, arrêt et quai, compte à rebours, heure de départ, durée, marche et changements, heure d'arrivée. Les retards s'affichent en orange, les déviations en cours dans un bandeau.</li><li><b>Toucher un trajet</b> pour voir le détail, l'ouvrir sur la carte ou le suivre.</li><li><b>Liste des parcours</b> : elle s'ouvre sur sa propre page, en plein écran. Pour revenir aux dalles, touche ‹ ou glisse depuis le bord gauche de l'écran vers la droite.</li><li>Quitter une liste arrête son actualisation et remet l'heure sur « Maintenant ».</li><li><b>Plus de trajets</b> : en bas de la liste, continue de faire défiler jusqu'à ce que les quatre barres s'allument.</li></ul><h4>🗺️ Carte</h4><ul><li>Parcours complet dans les couleurs des lignes, marches en pointillés bleus, arrêts avec quai ou voie.</li><li>Position du véhicule (temps réel si disponible, sinon estimée) et son trajet en tirets jusqu'à ton arrêt.</li><li><b>Marche</b> : touche le bandeau de marche pour ouvrir une marche à pied seule, avec escaliers et ascenseurs.</li><li><b>Lancer</b> : marche guidée vers l'arrêt, orientée dans ton sens de marche. Tu peux déplacer ou zoomer, la carte se recentre après 3 s.</li><li>Boutons à droite : clair/sombre, bâtiments 3D, vue 3D/2D, vue d'ensemble.</li></ul><h4>🔖 Suivis</h4><ul><li>« Suivre » enregistre un trajet. L'onglet apparaît avec une pastille indiquant le nombre de suivis. Touche un suivi pour le déplier.</li></ul><h4>🧭 Parcours</h4><ul><li>Recherche un arrêt, une adresse ou un lieu et ajoute-le à tes destinations. Pour une adresse, l'arrêt le plus proche est utilisé.</li></ul><h4>🚏 Itinéraires</h4><ul><li><b>Arrêt le plus proche</b> (activé par défaut) : pour une adresse ou un lieu, les trajets vont jusqu'à l'arrêt le plus proche, puis la marche finale jusqu'à l'adresse est ajoutée au trajet, dans la liste comme sur la carte.</li><li><b>Désactivé</b> : tous les arrêts des environs sont acceptés, avec une marche jusqu'à la destination. Plus de choix de trajets, mais l'arrivée peut se faire à un autre arrêt.</li><li>Réglage dans Paramètres › Itinéraires.</li></ul><h4>🎫 Tickets</h4><ul><li>Tickets SMS de la région où tu te trouves. L'onglet n'apparaît que si un service SMS existe dans le canton où tu te trouves, et peut aussi être masqué dans les paramètres. Vérifie toujours le tarif auprès de l'opérateur.</li><li><b>Villes prises en compte</b> :<div id="smsCities" style="margin-top:4px"></div></li></ul><h4>⚙️ Paramètres</h4><ul><li>Style arrondi ou classique, thème, couleur d'accent, effet Liquid Glass, logo, fond d'écran, carte, itinéraires, tickets, localisation et mouvement/orientation.</li></ul><h4>📡 Sources de données</h4><ul><li><b>Transitous</b> : horaires, temps réel, positions des véhicules, perturbations.</li><li><b>OpenStreetMap</b> : couleurs des lignes, chemins piétons et gares.</li><li><b>OpenFreeMap</b> : fond de carte.</li></ul><h4>🌍 Pays et régions couverts</h4><p class="muted" style="font-size:12px">Couverture fournie par Transitous, qui évolue régulièrement. La qualité (temps réel, quais) varie selon les opérateurs. Liste indicative.</p><div id="countryList"></div><p class="muted" style="font-size:12px;margin-top:12px">Liste complète et à jour : transitous.org/sources</p></div></div></div><div class="toast glass" id="toast"></div>
+<div id="mapView"><div id="map"></div><div class="map-bar glass"><button class="map-btn" onclick="closeMap()">✕</button><div class="t"><span id="mapTitle"></span><small id="mapSub"></small></div><div class="map-rcol"><button type="button" class="home-btn" onclick="goHome()" aria-label="Accueil — revenir aux dalles" title="Revenir aux dalles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v12h5v-7h4v7h5V9"/></svg></button><button type="button" id="mapAl" class="leg-al map-al-btn" aria-label="Infos trafic" style="display:none"></button></div></div><div class="map-ctrl glass"><button class="map-btn" id="btnFollow" onclick="toggleFollowVeh()" title="Suivre le véhicule" style="display:none">🚌</button><button class="map-btn" id="btnTheme" onclick="toggleMapTheme()">🌙</button><button class="map-btn" id="btnBld" onclick="toggleBuildings()" title="Bâtiments 3D">🏢</button><button class="map-btn" id="btn3d" onclick="toggle3D()" style="font-size:13px;font-weight:800">3D</button><button class="map-btn" onclick="mapFit()">⤢</button></div><div class="map-steps glass" id="mapSteps"></div><div class="walk-card glass" id="walkCard"><div class="row between"><div><b id="walkTitle">Marche jusqu'à l'arrêt</b><div class="muted" id="walkInfo" style="font-size:13px"></div></div><button class="btn sm" id="walkBtn" onclick="toggleNav()">▶︎ Lancer</button></div></div></div><div id="infoView" class="info-view"><div class="info-sheet glass"><div class="info-head"><b>Informations</b><button class="map-btn" onclick="toggleInfo(false)">✕</button></div><div class="info-body"><h4>🕒 Horaires</h4><ul><li><b>Appui court sur une dalle</b> : prochains trajets depuis ta position vers cette destination.</li><li><b>Appui long puis glisser</b> d'une dalle vers une autre : trajets entre ces deux destinations. Une ligne relie les deux dalles tant que la paire est sélectionnée.</li><li><b>Date et heure</b> : le champ en haut de la liste permet de choisir un autre horaire. « Maintenant » revient à l'heure actuelle.</li><li><b>Chaque trajet</b> : ligne et direction, arrêt et quai, compte à rebours, heure de départ, durée, marche et changements, heure d'arrivée. Les retards s'affichent en orange, les déviations en cours dans un bandeau.</li><li><b>Toucher un trajet</b> pour voir le détail, l'ouvrir sur la carte ou le suivre.</li><li><b>Liste des parcours</b> : elle s'ouvre sur sa propre page, en plein écran. Pour revenir aux dalles, touche ‹ ou glisse depuis le bord gauche de l'écran vers la droite.</li><li>Quitter une liste arrête son actualisation et remet l'heure sur « Maintenant ».</li><li><b>Plus de trajets</b> : en bas de la liste, continue de faire défiler jusqu'à ce que les quatre barres s'allument.</li></ul><h4>🗺️ Carte</h4><ul><li>Parcours complet dans les couleurs des lignes, marches en pointillés bleus, arrêts avec quai ou voie.</li><li>Position du véhicule (temps réel si disponible, sinon estimée) et son trajet en tirets jusqu'à ton arrêt.</li><li><b>Marche</b> : touche le bandeau de marche pour ouvrir une marche à pied seule, avec escaliers et ascenseurs.</li><li><b>Lancer</b> : marche guidée vers l'arrêt, orientée dans ton sens de marche. Tu peux déplacer ou zoomer, la carte se recentre après 3 s.</li><li>Boutons à droite : clair/sombre, bâtiments 3D, vue 3D/2D, vue d'ensemble.</li></ul><h4>🔖 Suivis</h4><ul><li>« Suivre » enregistre un trajet. L'onglet apparaît avec une pastille indiquant le nombre de suivis. Touche un suivi pour le déplier.</li></ul><h4>🧭 Parcours</h4><ul><li>Recherche un arrêt, une adresse ou un lieu et ajoute-le à tes destinations. Pour une adresse, l'arrêt le plus proche est utilisé.</li></ul><h4>🚏 Itinéraires</h4><ul><li><b>Arrêt le plus proche</b> (activé par défaut) : pour une adresse ou un lieu, les trajets vont jusqu'à l'arrêt le plus proche, puis la marche finale jusqu'à l'adresse est ajoutée au trajet, dans la liste comme sur la carte.</li><li><b>Désactivé</b> : tous les arrêts des environs sont acceptés, avec une marche jusqu'à la destination. Plus de choix de trajets, mais l'arrivée peut se faire à un autre arrêt.</li><li>Réglage dans Paramètres › Itinéraires.</li></ul><h4>🎫 Tickets</h4><ul><li>Tickets SMS de la région où tu te trouves. L'onglet n'apparaît que si un service SMS existe dans le canton où tu te trouves, et peut aussi être masqué dans les paramètres. Vérifie toujours le tarif auprès de l'opérateur.</li><li><b>Villes prises en compte</b> :<div id="smsCities" style="margin-top:4px"></div></li></ul><h4>⚙️ Paramètres</h4><ul><li>Style arrondi ou classique, thème, couleur d'accent, effet Liquid Glass, logo, fond d'écran, carte, itinéraires, tickets, localisation et mouvement/orientation.</li></ul><h4>📡 Sources de données</h4><ul><li><b>GTFS / GTFS-RT</b> : horaires téléchargés depuis le serveur BusDirect (Cloudflare) et gardés sur l'appareil ; retards en temps réel quand un flux GTFS-RT est activé. Itinéraires directs, sans correspondance.</li><li><b>OpenStreetMap</b> : couleurs des lignes, chemins piétons et gares.</li><li><b>OpenFreeMap</b> : fond de carte.</li></ul><h4>🌍 Pays et régions couverts</h4><p class="muted" style="font-size:12px">Couverture selon les flux GTFS publiés sur le serveur BusDirect. La qualité (temps réel, quais) varie selon les opérateurs. Liste indicative.</p><div id="countryList"></div><p class="muted" style="font-size:12px;margin-top:12px">Liste des flux : Paramètres › Sources GTFS</p></div></div></div><div class="toast glass" id="toast"></div>
 
 <script>
+/* ===== BusDirect – moteur GTFS local (remplace Transitous) =====
+   Les ZIP GTFS sont téléchargés depuis le worker Cloudflare (R2), analysés sur l'appareil
+   et gardés dans IndexedDB. Le moteur répond aux mêmes routes que l'ancienne API
+   (plan, stoptimes, trip, map/stops, reverse-geocode, geocode) : le reste de l'appli ne change pas.
+   Itinéraires directs uniquement (sans correspondance). Temps réel : GTFS-RT TripUpdates via le worker. */
+(()=>{
+const GTFS_API_DEFAULT='https://busdirect-gtfs-api.TON-COMPTE.workers.dev';
+const LOCAL_API='https://gtfs.busdirect.local/api';
+const LS=k=>{try{return JSON.parse(localStorage.getItem('bd_gtfs_'+k)||'null')}catch{return null}};
+const LSset=(k,v)=>{try{localStorage.setItem('bd_gtfs_'+k,JSON.stringify(v))}catch{}};
+const cfg=Object.assign({api:GTFS_API_DEFAULT,feeds:[],rt:[]},LS('cfg')||{});
+const saveCfg=()=>LSset('cfg',cfg);
+const SEP='::';
+const WALK_MS=1.25; // m/s effectifs (4.5 km/h)
+const DET=1.3;      // détour piéton vs ligne droite
+
+/* ---------- utilitaires ---------- */
+const R=6371000, rad=x=>x*Math.PI/180;
+const meters=(a,b,c,d)=>{const x=rad(d-b)*Math.cos(rad((a+c)/2)),y=rad(c-a);return Math.sqrt(x*x+y*y)*R};
+const walkSec=m=>Math.max(30,Math.round(m*DET/WALK_MS));
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const iso=ms=>new Date(ms).toISOString();
+const ymd=d=>d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();
+const dayBase=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate(),12).getTime()-12*3600e3;
+const tsec=s=>{if(!s)return -1;const p=s.split(':');return p.length<2?-1:(+p[0])*3600+(+p[1])*60+(+(p[2]||0))};
+class Grow{constructor(T,n=1024){this.T=T;this.a=new T(n);this.n=0}push(v){if(this.n===this.a.length){const b=new this.T(this.a.length*2);b.set(this.a);this.a=b}this.a[this.n++]=v}done(){return this.a.slice(0,this.n)}}
+
+/* ---------- ZIP + CSV en flux ---------- */
+function zipEntries(buf){
+  const dv=new DataView(buf); let e=buf.byteLength-22;
+  while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;
+  if(e<0)throw new Error('ZIP invalide');
+  let n=dv.getUint16(e+10,true), off=dv.getUint32(e+16,true); const out={};
+  if(off===0xFFFFFFFF||n===0xFFFF){ // ZIP64
+    const l=e-20; if(dv.getUint32(l,true)===0x07064b50){const z=Number(dv.getBigUint64(l+8,true));n=Number(dv.getBigUint64(z+32,true));off=Number(dv.getBigUint64(z+48,true))}
+  }
+  for(let i=0;i<n;i++){
+    const m=dv.getUint16(off+10,true); let cs=dv.getUint32(off+20,true), us=dv.getUint32(off+24,true);
+    const fl=dv.getUint16(off+28,true), xl=dv.getUint16(off+30,true), cl=dv.getUint16(off+32,true); let lo=dv.getUint32(off+42,true);
+    const name=new TextDecoder().decode(new Uint8Array(buf,off+46,fl));
+    if(cs===0xFFFFFFFF||us===0xFFFFFFFF||lo===0xFFFFFFFF){let p=off+46+fl;const end=p+xl;while(p<end){const id=dv.getUint16(p,true),sz=dv.getUint16(p+2,true);if(id===1){let q=p+4;if(us===0xFFFFFFFF){us=Number(dv.getBigUint64(q,true));q+=8}if(cs===0xFFFFFFFF){cs=Number(dv.getBigUint64(q,true));q+=8}if(lo===0xFFFFFFFF){lo=Number(dv.getBigUint64(q,true))}}p+=4+sz}}
+    out[name.split('/').pop()]={m,cs,lo};
+    off+=46+fl+xl+cl;
+  }
+  return {get(name){const x=out[name];if(!x)return null;const s=x.lo+30+dv.getUint16(x.lo+26,true)+dv.getUint16(x.lo+28,true);const raw=new Blob([new Uint8Array(buf,s,x.cs)]).stream();return x.m===0?raw:raw.pipeThrough(new DecompressionStream('deflate-raw'))}};
+}
+function splitCsv(line){
+  if(line.indexOf('"')<0)return line.split(',');
+  const o=[];let cur='',q=false;
+  for(let i=0;i<line.length;i++){const c=line[i];if(q){if(c==='"'){if(line[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}else if(c==='"')q=true;else if(c===','){o.push(cur);cur=''}else cur+=c}
+  o.push(cur);return o;
+}
+async function eachRow(stream,fn){
+  if(!stream)return;
+  const rd=stream.pipeThrough(new TextDecoderStream()).getReader();
+  let rest='',head=null,count=0;
+  const line=l=>{if(l.endsWith('\r'))l=l.slice(0,-1);if(!l)return;if(!head){head={};splitCsv(l.replace(/^﻿/,'')).forEach((h,i)=>head[h.trim()]=i);return}fn(splitCsv(l),head);count++};
+  for(;;){const {value,done}=await rd.read();if(done)break;const s=rest+value;let i=0,j;while((j=s.indexOf('\n',i))>=0){line(s.slice(i,j));i=j+1}rest=s.slice(i);if(count%200000<50)await new Promise(r=>setTimeout(r,0))}
+  if(rest)line(rest);
+}
+
+/* ---------- import d'un flux statique ---------- */
+async function buildFeed(feedId,buf,progress){
+  const z=zipEntries(buf), P=t=>progress&&progress(t);
+  const D={id:feedId,stops:{id:[],name:[],lat:null,lon:null,parent:[],plat:[]},routes:{id:[],short:[],long:[],type:null,color:[],text:[],agency:[]},
+    trips:{id:[],route:null,svc:null,head:[],short:[]},svc:{id:[],mask:null,start:null,end:null},cd:[]};
+  const agencies={}; let firstAgency='';
+  await eachRow(z.get('agency.txt'),(r,h)=>{const id=r[h.agency_id]||'';agencies[id]=r[h.agency_name]||'';if(!firstAgency)firstAgency=agencies[id]});
+  P('Arrêts…'); const sIdx=new Map(), la=new Grow(Float64Array), lo=new Grow(Float64Array);
+  await eachRow(z.get('stops.txt'),(r,h)=>{const id=r[h.stop_id];sIdx.set(id,D.stops.id.length);D.stops.id.push(id);D.stops.name.push(r[h.stop_name]||'');la.push(+r[h.stop_lat]||0);lo.push(+r[h.stop_lon]||0);D.stops.parent.push(r[h.parent_station]||'');D.stops.plat.push(h.platform_code!=null?(r[h.platform_code]||''):'')});
+  D.stops.lat=la.done();D.stops.lon=lo.done();
+  P('Lignes…'); const rIdx=new Map(), rt=new Grow(Int32Array);
+  await eachRow(z.get('routes.txt'),(r,h)=>{const id=r[h.route_id];rIdx.set(id,D.routes.id.length);D.routes.id.push(id);D.routes.short.push(r[h.route_short_name]||'');D.routes.long.push(r[h.route_long_name]||'');{const ty=parseInt(r[h.route_type],10);rt.push(Number.isFinite(ty)?ty:3)}D.routes.color.push(r[h.route_color]||'');D.routes.text.push(r[h.route_text_color]||'');D.routes.agency.push(agencies[r[h.agency_id]||'']||firstAgency)});
+  D.routes.type=rt.done();
+  P('Calendrier…'); const vIdx=new Map(), mk=new Grow(Uint8Array), st=new Grow(Int32Array), en=new Grow(Int32Array);
+  const svcOf=id=>{let i=vIdx.get(id);if(i==null){i=D.svc.id.length;vIdx.set(id,i);D.svc.id.push(id);mk.push(0);st.push(0);en.push(0)}return i};
+  await eachRow(z.get('calendar.txt'),(r,h)=>{const i=svcOf(r[h.service_id]);let m=0;['monday','tuesday','wednesday','thursday','friday','saturday','sunday'].forEach((d,k)=>{if(r[h[d]]==='1')m|=1<<k});mk.a[i]=m;st.a[i]=+r[h.start_date];en.a[i]=+r[h.end_date]});
+  await eachRow(z.get('calendar_dates.txt'),(r,h)=>{D.cd.push([svcOf(r[h.service_id]),+r[h.date],+r[h.exception_type]])});
+  D.svc.mask=mk.done();D.svc.start=st.done();D.svc.end=en.done();
+  P('Courses…'); const tIdx=new Map(), tr=new Grow(Int32Array), ts=new Grow(Int32Array);
+  await eachRow(z.get('trips.txt'),(r,h)=>{const id=r[h.trip_id];tIdx.set(id,D.trips.id.length);D.trips.id.push(id);tr.push(rIdx.get(r[h.route_id])??0);ts.push(svcOf(r[h.service_id]));D.trips.head.push(r[h.trip_headsign]||'');D.trips.short.push(h.trip_short_name!=null?(r[h.trip_short_name]||''):'')});
+  D.trips.route=tr.done();D.trips.svc=ts.done();
+  D.svc.mask=mk.done();D.svc.start=st.done();D.svc.end=en.done();
+  P('Horaires (stop_times)…');
+  const T=new Grow(Int32Array,1<<16),Q=new Grow(Int32Array,1<<16),S=new Grow(Int32Array,1<<16),A=new Grow(Int32Array,1<<16),Dp=new Grow(Int32Array,1<<16);
+  let n=0, lastT='', lastTi=-1;
+  await eachRow(z.get('stop_times.txt'),(r,h)=>{const t=r[h.trip_id];if(t!==lastT){lastT=t;lastTi=tIdx.get(t)??-1}const s=sIdx.get(r[h.stop_id]);if(lastTi<0||s==null)return;
+    let a=tsec(r[h.arrival_time]),d=tsec(r[h.departure_time]);if(a<0)a=d;if(d<0)d=a;T.push(lastTi);Q.push(+r[h.stop_sequence]||0);S.push(s);A.push(a);Dp.push(d);if(++n%500000===0)P(`Horaires… ${(n/1e6).toFixed(1)} M`)});
+  P('Indexation…');
+  const tA=T.done(),qA=Q.done(),sA=S.done(),aA=A.done(),dA=Dp.done(), N=tA.length;
+  const ord=new Uint32Array(N);for(let i=0;i<N;i++)ord[i]=i;
+  ord.sort((x,y)=>tA[x]-tA[y]||qA[x]-qA[y]);
+  const ST={stop:new Int32Array(N),arr:new Int32Array(N),dep:new Int32Array(N),seq:new Int32Array(N),trip:new Int32Array(N)};
+  for(let i=0;i<N;i++){const o=ord[i];ST.stop[i]=sA[o];ST.arr[i]=aA[o];ST.dep[i]=dA[o];ST.seq[i]=qA[o];ST.trip[i]=tA[o]}
+  const nt=D.trips.id.length, tOff=new Int32Array(nt+1).fill(-1);
+  for(let i=N-1;i>=0;i--)tOff[ST.trip[i]]=i; tOff[nt]=N; for(let i=nt-1;i>=0;i--)if(tOff[i]<0)tOff[i]=tOff[i+1];
+  const ns=D.stops.id.length, sCnt=new Int32Array(ns+1);
+  for(let i=0;i<N;i++)sCnt[ST.stop[i]+1]++; for(let i=0;i<ns;i++)sCnt[i+1]+=sCnt[i];
+  const sRows=new Int32Array(N), fill=sCnt.slice(0,ns);
+  for(let i=0;i<N;i++)sRows[fill[ST.stop[i]]++]=i;
+  for(let s=0;s<ns;s++){const a=sCnt[s],b=sCnt[s+1];if(b-a>1){const sub=Array.from(sRows.subarray(a,b)).sort((x,y)=>ST.dep[x]-ST.dep[y]);sRows.set(sub,a)}}
+  delete ST.trip;
+  Object.assign(D,{ST,tOff,sOff:sCnt,sRows,built:Date.now()});
+  return D;
+}
+
+/* ---------- IndexedDB ---------- */
+const idb=()=>new Promise((ok,ko)=>{const r=indexedDB.open('busdirect-gtfs',1);r.onupgradeneeded=()=>r.result.createObjectStore('feeds');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
+const idbDo=async(mode,fn)=>{const db=await idb();return new Promise((ok,ko)=>{const tx=db.transaction('feeds',mode);const r=fn(tx.objectStore('feeds'));tx.oncomplete=()=>ok(r&&r.result);tx.onerror=()=>ko(tx.error)})};
+const idbGet=k=>idbDo('readonly',s=>s.get(k));
+const idbPut=(k,v)=>idbDo('readwrite',s=>s.put(v,k));
+const idbDel=k=>idbDo('readwrite',s=>s.delete(k));
+
+/* ---------- jeux de données en mémoire ---------- */
+const FEEDS=new Map();
+function prep(D){
+  D.stopMap=new Map(D.stops.id.map((id,i)=>[id,i]));
+  D.tripMap=new Map(D.trips.id.map((id,i)=>[id,i]));
+  D.cdMap=new Map(D.cd.map(([s,d,t])=>[s+'|'+d,t]));
+  D.actCache=new Map(); D.nameN=D.stops.name.map(norm);
+  return D;
+}
+let readyP=null;
+function ready(){ if(!readyP) readyP=(async()=>{for(const id of cfg.feeds){if(FEEDS.has(id))continue;try{const D=await idbGet(id);if(D)FEEDS.set(id,prep(D))}catch(e){console.warn('GTFS',id,e)}}})(); return readyP }
+function active(D,date){ // Uint8Array des services actifs à cette date
+  const key=ymd(date); let a=D.actCache.get(key); if(a) return a;
+  const wd=(date.getDay()+6)%7, n=D.svc.id.length; a=new Uint8Array(n);
+  for(let i=0;i<n;i++){let on=D.svc.mask[i]&(1<<wd)&&key>=D.svc.start[i]&&key<=D.svc.end[i]?1:0;const x=D.cdMap.get(i+'|'+key);if(x===1)on=1;else if(x===2)on=0;a[i]=on}
+  if(D.actCache.size>20)D.actCache.clear(); D.actCache.set(key,a); return a;
+}
+
+/* ---------- temps réel GTFS-RT (TripUpdates) ---------- */
+function pb(buf){ // décodeur protobuf minimal
+  const u=buf instanceof Uint8Array?buf:new Uint8Array(buf); let p=0;
+  const vint=()=>{let r=0,s=0,b;do{b=u[p++];if(s<28)r|=(b&0x7f)<<s;else r+=(b&0x7f)*2**s;s+=7}while(b&0x80);return r};
+  const out=[]; while(p<u.length){const k=vint(),f=Math.floor(k/8),w=k&7;
+    if(w===0)out.push([f,vint()]);else if(w===2){const l=vint();out.push([f,u.subarray(p,p+l)]);p+=l}else if(w===1)p+=8;else if(w===5)p+=4;else break}
+  return out;
+}
+const pbStr=b=>new TextDecoder().decode(b);
+const sint32=v=>v>0x7fffffff?v-0x100000000:v;
+let RT=new Map(), rtAt=0, rtP=null;
+async function loadRT(){
+  if(!cfg.rt.length) return RT;
+  if(Date.now()-rtAt<30000) return RT;
+  if(rtP) return rtP;
+  rtP=(async()=>{const m=new Map();
+    await Promise.all(cfg.rt.map(async id=>{try{const r=await fetch0(`${cfg.api}/v1/realtime/${encodeURIComponent(id)}`,{cache:'no-store'});if(!r.ok)return;
+      for(const [f,ent] of pb(await r.arrayBuffer())){if(f!==2)continue;
+        for(const [ef,tu] of pb(ent)){if(ef!==3)continue;let tid='',cx=false,del=null;const sts=[];
+          for(const [tf,tv] of pb(tu)){
+            if(tf===1){for(const [df,dv] of pb(tv)){if(df===1)tid=pbStr(dv);if(df===4&&dv===3)cx=true}}
+            else if(tf===5)del=sint32(tv);
+            else if(tf===2){const s={seq:null,stop:null,a:null,d:null,skip:false};for(const [sf,sv] of pb(tv)){if(sf===1)s.seq=sv;else if(sf===4)s.stop=pbStr(sv);else if(sf===5&&sv===1)s.skip=true;else if(sf===2||sf===3){for(const [ef2,ev] of pb(sv))if(ef2===1){if(sf===2)s.a=sint32(ev);else s.d=sint32(ev)}}}sts.push(s)}}
+          if(tid)m.set(tid,{cx,del,sts})}}}catch(e){}}));
+    RT=m;rtAt=Date.now();rtP=null;return m})();
+  return rtP;
+}
+function rtDelay(D,ti,row){ // [retard arrivée, retard départ, supprimé] en s
+  const u=RT.get(D.trips.id[ti]); if(!u) return null;
+  if(u.cx) return [0,0,true];
+  const seq=D.ST.seq[row], sid=D.stops.id[D.ST.stop[row]]; let a=u.del,d=u.del,skip=false;
+  for(const s of u.sts){const hit=s.seq!=null?s.seq<=seq:false; const same=(s.seq!=null&&s.seq===seq)||(s.stop&&s.stop===sid);
+    if(hit||same){if(s.a!=null)a=s.a;if(s.d!=null)d=s.d;else if(s.a!=null)d=s.a;if(same)skip=s.skip}}
+  if(a==null&&d==null) return [0,0,false,skip,true];
+  return [a??d??0,d??a??0,false,skip,true];
+}
+
+/* ---------- construction des objets au format Transitous ---------- */
+const MODE=t=>{if(t===0||(t>=900&&t<1000))return 'TRAM';if(t===1||(t>=400&&t<500))return 'SUBWAY';if(t===4||(t>=1000&&t<1300))return 'FERRY';if(t===6||(t>=1300&&t<1400))return 'AERIAL_LIFT';if(t===7||(t>=1400&&t<1500))return 'FUNICULAR';
+  if(t===101)return 'HIGHSPEED_RAIL';if(t===102||t===105)return 'LONG_DISTANCE';if(t===109)return 'SUBURBAN';if(t===2||t===12||(t>=100&&t<200))return 'REGIONAL_RAIL';if(t>=200&&t<300)return 'COACH';return 'BUS'};
+function stopPlace(D,s,extra){return Object.assign({name:D.stops.name[s],stopId:D.id+SEP+D.stops.id[s],lat:D.stops.lat[s],lon:D.stops.lon[s],track:D.stops.plat[s]||undefined,scheduledTrack:D.stops.plat[s]||undefined},extra||{})}
+function rowTimes(D,ti,row,base){
+  const sa=base+D.ST.arr[row]*1000, sd=base+D.ST.dep[row]*1000, r=rtDelay(D,ti,row);
+  return {sa,sd,a:sa+(r?r[0]*1000:0),d:sd+(r?r[1]*1000:0),rt:!!(r&&r[4]),cx:!!(r&&(r[2]||r[3]))};
+}
+function transitLeg(D,ti,r0,r1,base){
+  const ri=D.trips.route[ti], t0=rowTimes(D,ti,r0,base), t1=rowTimes(D,ti,r1,base), inter=[];
+  for(let r=r0+1;r<r1;r++){const t=rowTimes(D,ti,r,base);inter.push(stopPlace(D,D.ST.stop[r],{arrival:iso(t.a),departure:iso(t.d),scheduledArrival:iso(t.sa),scheduledDeparture:iso(t.sd),cancelled:t.cx||undefined}))}
+  const short=D.routes.short[ri]||D.trips.short[ti]||D.routes.long[ri];
+  const cancelled=RT.get(D.trips.id[ti])?.cx||false;
+  return {mode:MODE(D.routes.type[ri]),routeShortName:short,displayName:short,routeLongName:D.routes.long[ri],tripShortName:D.trips.short[ti]||undefined,
+    agencyName:D.routes.agency[ri],routeColor:D.routes.color[ri]||undefined,routeTextColor:D.routes.text[ri]||undefined,headsign:D.trips.head[ti]||D.stops.name[D.ST.stop[D.tOff[ti+1]-1]],
+    tripId:D.id+SEP+D.trips.id[ti],routeId:D.routes.id[ri],realTime:t0.rt||t1.rt,cancelled:cancelled||undefined,
+    from:stopPlace(D,D.ST.stop[r0],{departure:iso(t0.d),scheduledDeparture:iso(t0.sd)}),to:stopPlace(D,D.ST.stop[r1],{arrival:iso(t1.a),scheduledArrival:iso(t1.sa)}),
+    startTime:iso(t0.d),endTime:iso(t1.a),scheduledStartTime:iso(t0.sd),scheduledEndTime:iso(t1.sa),duration:Math.round((t1.a-t0.d)/1000),
+    distance:Math.round(meters(D.stops.lat[D.ST.stop[r0]],D.stops.lon[D.ST.stop[r0]],D.stops.lat[D.ST.stop[r1]],D.stops.lon[D.ST.stop[r1]])),
+    intermediateStops:inter,_coords:[[D.stops.lon[D.ST.stop[r0]],D.stops.lat[D.ST.stop[r0]]],...inter.map(x=>[x.lon,x.lat]),[D.stops.lon[D.ST.stop[r1]],D.stops.lat[D.ST.stop[r1]]]]};
+}
+function walkLeg(from,to,t0){const m=meters(from.lat,from.lon,to.lat,to.lon),d=walkSec(m);
+  return {mode:'WALK',from,to,startTime:iso(t0),endTime:iso(t0+d*1000),scheduledStartTime:iso(t0),scheduledEndTime:iso(t0+d*1000),duration:d,distance:Math.round(m*DET),realTime:false}}
+const itin=legs=>{const s=+new Date(legs[0].startTime),e=+new Date(legs.at(-1).endTime);return {duration:Math.round((e-s)/1000),startTime:iso(s),endTime:iso(e),transfers:0,legs}};
+
+/* ---------- résolution des lieux ---------- */
+function parsePlace(p){
+  p=decodeURIComponent(p||'');
+  const i=p.indexOf(SEP);
+  if(i>0){const D=FEEDS.get(p.slice(0,i)),s=D?.stopMap.get(p.slice(i+2));if(D&&s!=null)return {kind:'stop',D,s,lat:D.stops.lat[s],lon:D.stops.lon[s],name:D.stops.name[s]}}
+  const m=p.match(/^(-?[\d.]+),(-?[\d.]+)/); if(m) return {kind:'coord',lat:+m[1],lon:+m[2]};
+  return null;
+}
+function nearStops(lat,lon,radius,max=40){
+  const out=[]; const dLat=radius/111000, dLon=radius/(111000*Math.cos(rad(lat)));
+  for(const D of FEEDS.values()){const la=D.stops.lat,lo=D.stops.lon;
+    for(let s=0;s<la.length;s++){if(Math.abs(la[s]-lat)>dLat||Math.abs(lo[s]-lon)>dLon)continue;if(D.sOff[s+1]===D.sOff[s])continue;const m=meters(lat,lon,la[s],lo[s]);if(m<=radius)out.push({D,s,m})}}
+  return out.sort((a,b)=>a.m-b.m).slice(0,max);
+}
+function stopGroup(pl,radius=350){ // arrêt + quais frères (même parent ou même nom)
+  const {D,s}=pl, par=D.stops.parent[s], nm=D.nameN[s], out=[{D,s,m:0}];
+  const parId=par||D.stops.id[s];
+  for(const x of nearStops(pl.lat,pl.lon,radius,80)){if(x.D!==D||x.s===s)continue;const p2=D.stops.parent[x.s];if(p2===parId||D.stops.id[x.s]===par||(par&&p2===par)||D.nameN[x.s]===nm)out.push(x)}
+  return out;
+}
+
+/* ---------- routes de l'API locale ---------- */
+async function apiPlan(q){
+  const from=parsePlace(q.get('fromPlace')), to=parsePlace(q.get('toPlace'));
+  if(!from||!to) return [400,{error:'lieu inconnu'}];
+  const t=q.get('time')?+new Date(q.get('time')):Date.now();
+  const cursor=q.get('pageCursor'); const T0=cursor?+cursor:t;
+  const win=(+q.get('searchWindow')||3600)*1000, nMax=+q.get('numItineraries')||8;
+  const direct=[];
+  const dm=meters(from.lat,from.lon,to.lat,to.lon);
+  const fromP=from.kind==='stop'?stopPlace(from.D,from.s):{name:'START',lat:from.lat,lon:from.lon};
+  const toP=to.kind==='stop'?stopPlace(to.D,to.s):{name:'END',lat:to.lat,lon:to.lon};
+  if(dm<=(+q.get('maxDirectTime')||3600)*WALK_MS/DET) direct.push(itin([walkLeg(fromP,toP,t)]));
+  if(q.get('directModes')==='WALK'&&!q.get('preTransitModes')&&q.has('maxDirectTime')) return [200,{direct,itineraries:[]}];
+  await loadRT();
+  const pre=Math.min(1500,(+q.get('maxPreTransitTime')||900)*WALK_MS/DET);
+  const postSec=q.has('maxPostTransitTime')?+q.get('maxPostTransitTime'):600;
+  const origins=from.kind==='stop'?stopGroup(from):nearStops(from.lat,from.lon,pre,30);
+  let dests=to.kind==='stop'?stopGroup(to):nearStops(to.lat,to.lon,Math.max(300,postSec*WALK_MS/DET),30);
+  if(to.kind==='stop'&&postSec>0) dests=dests.concat(nearStops(to.lat,to.lon,postSec*WALK_MS/DET,15).filter(x=>!dests.some(y=>y.D===x.D&&y.s===x.s)));
+  const best=new Map();
+  for(const D of FEEDS.values()){
+    const dSet=new Map(); dests.filter(x=>x.D===D).forEach(x=>dSet.set(x.s,x.m));
+    if(!dSet.size) continue;
+    for(const o of origins.filter(x=>x.D===D)){
+      const w=from.kind==='stop'&&o.s===from.s?0:walkSec(o.m)*1000;
+      for(const off of [-1,0,1]){
+        const day=new Date(T0);day.setDate(day.getDate()+off);const base=dayBase(day),act=active(D,day);
+        const lo=Math.floor((T0+w-base)/1000)-120, hi=Math.ceil((T0+w+win-base)/1000);
+        const a=D.sOff[o.s],b=D.sOff[o.s+1],rows=D.sRows,dep=D.ST.dep;
+        let L=a,H=b;while(L<H){const M=(L+H)>>1;if(dep[rows[M]]<lo)L=M+1;else H=M}
+        for(let k=L;k<b;k++){const r0=rows[k];if(dep[r0]>hi)break;
+          let ti=-1; // trouver la course : recherche dichotomique dans tOff
+          let x=0,y=D.trips.id.length-1;while(x<y){const m=(x+y+1)>>1;if(D.tOff[m]<=r0)x=m;else y=m-1}ti=x;
+          if(!act[D.trips.svc[ti]])continue;
+          const end=D.tOff[ti+1]; let r1=-1;
+          for(let r=r0+1;r<end;r++){if(dSet.has(D.ST.stop[r])&&(r1<0||dSet.get(D.ST.stop[r])<dSet.get(D.ST.stop[r1])-50)){r1=r;if(dSet.get(D.ST.stop[r])===0)break}}
+          if(r1<0)continue;
+          const tt=rowTimes(D,ti,r0,base); if(tt.d<T0+w-60000||tt.d>T0+w+win)continue;
+          const key=D.id+ti+'|'+base, arr=base+D.ST.arr[r1]*1000+dSet.get(D.ST.stop[r1])*1000;
+          const prev=best.get(key); if(prev&&prev.score<=arr+w/2)continue;
+          best.set(key,{score:arr+w/2,D,ti,r0,r1,base,o})}
+      }
+    }
+  }
+  const its=[...best.values()].map(c=>{
+    const leg=transitLeg(c.D,c.ti,c.r0,c.r1,c.base), legs=[];
+    if(from.kind!=='stop'||c.o.s!==from.s){const wl=walkLeg(fromP,leg.from,0);const st=+new Date(leg.startTime)-wl.duration*1000;legs.push(walkLeg(fromP,{...leg.from},st))}
+    legs.push(leg);
+    if(to.kind!=='stop'||c.D.ST.stop[c.r1]!==to.s){if(!(to.kind==='stop'&&postSec===0))legs.push(walkLeg({...leg.to},toP,+new Date(leg.endTime)))}
+    return itin(legs);
+  }).sort((a,b)=>+new Date(a.legs.find(l=>l.mode!=='WALK').startTime)-+new Date(b.legs.find(l=>l.mode!=='WALK').startTime)).slice(0,nMax);
+  const lastDep=its.length?+new Date(its.at(-1).legs.find(l=>l.mode!=='WALK').startTime):T0+win;
+  return [200,{from:fromP,to:toP,direct,itineraries:its,nextPageCursor:String(its.length>=nMax?lastDep+60000:T0+win),previousPageCursor:String(T0-win)}];
+}
+function findTrip(id){id=decodeURIComponent(id||'');const i=id.indexOf(SEP);if(i<0)return null;const D=FEEDS.get(id.slice(0,i));const ti=D?.tripMap.get(id.slice(i+2));return ti==null?null:{D,ti}}
+async function apiTrip(q){
+  const f=findTrip(q.get('tripId')); if(!f) return [404,{error:'course inconnue'}];
+  await loadRT();
+  const {D,ti}=f, r0=D.tOff[ti], r1=D.tOff[ti+1]-1, now=Date.now();
+  let base=dayBase(new Date());
+  for(const off of [0,-1,1]){const d=new Date();d.setDate(d.getDate()+off);if(active(D,d)[D.trips.svc[ti]]){const b=dayBase(d);if(b+D.ST.arr[r1]*1000>now-3*3600e3&&b+D.ST.dep[r0]*1000<now+20*3600e3){base=b;break}}}
+  return [200,itin([transitLeg(D,ti,r0,r1,base)])];
+}
+async function apiStoptimes(q){
+  await loadRT();
+  let stops=[]; const sid=q.get('stopId');
+  if(sid){const p=parsePlace(sid);if(p&&p.kind==='stop')stops=stopGroup(p,150)}
+  else if(q.get('center')){const [la,lo]=q.get('center').split(',').map(Number);stops=nearStops(la,lo,+q.get('radius')||100,10)}
+  const t=q.get('time')?+new Date(q.get('time')):Date.now(), n=+q.get('n')||20, arrive=q.get('arriveBy')==='true', out=[];
+  for(const {D,s} of stops) for(const off of [-1,0]){
+    const day=new Date(t);day.setDate(day.getDate()+off);const base=dayBase(day),act=active(D,day);
+    for(let k=D.sOff[s];k<D.sOff[s+1];k++){const r=D.sRows[k];const at=base+(arrive?D.ST.arr[r]:D.ST.dep[r])*1000;if(at<t-60000||at>t+6*3600e3)continue;
+      let x=0,y=D.trips.id.length-1;while(x<y){const m=(x+y+1)>>1;if(D.tOff[m]<=r)x=m;else y=m-1}
+      if(!act[D.trips.svc[x]])continue;
+      const lastRow=D.tOff[x+1]-1; if(!arrive&&r===lastRow)continue;
+      const tt=rowTimes(D,x,r,base), ri=D.trips.route[x], short=D.routes.short[ri]||D.trips.short[x];
+      out.push({_t:at,place:stopPlace(D,s,{arrival:iso(tt.a),departure:iso(tt.d),scheduledArrival:iso(tt.sa),scheduledDeparture:iso(tt.sd),cancelled:tt.cx||undefined}),
+        mode:MODE(D.routes.type[ri]),realTime:tt.rt,headsign:D.trips.head[x]||D.stops.name[D.ST.stop[lastRow]],agencyName:D.routes.agency[ri],
+        routeShortName:short,displayName:short,routeColor:D.routes.color[ri]||undefined,routeTextColor:D.routes.text[ri]||undefined,tripId:D.id+SEP+D.trips.id[x],source:'gtfs'})}}
+  out.sort((a,b)=>a._t-b._t); out.forEach(x=>delete x._t);
+  return [200,{stopTimes:out.slice(0,n)}];
+}
+function apiMapStops(q){
+  const [a,b]=q.get('min').split(',').map(Number),[c,d]=q.get('max').split(',').map(Number);
+  const la0=Math.min(a,c),la1=Math.max(a,c),lo0=Math.min(b,d),lo1=Math.max(b,d), out=[];
+  for(const D of FEEDS.values())for(let s=0;s<D.stops.lat.length;s++){const la=D.stops.lat[s],lo=D.stops.lon[s];if(la>=la0&&la<=la1&&lo>=lo0&&lo<=lo1&&D.sOff[s+1]>D.sOff[s]){out.push(stopPlace(D,s));if(out.length>400)return [200,out]}}
+  return [200,out];
+}
+function apiReverse(q){const [la,lo]=q.get('place').split(',').map(Number);return [200,nearStops(la,lo,1500,10).map(({D,s})=>({type:'STOP',id:D.id+SEP+D.stops.id[s],stopId:D.id+SEP+D.stops.id[s],name:D.stops.name[s],lat:D.stops.lat[s],lon:D.stops.lon[s]}))]}
+async function apiGeocode(q){
+  const text=q.get('text')||'', nt=norm(text), place=q.get('place'), [pla,plo]=place?place.split(',').map(Number):[null,null];
+  const seen=new Map();
+  if(nt.length>=2) for(const D of FEEDS.values()) for(let s=0;s<D.nameN.length;s++){
+    const nm=D.nameN[s]; if(!nm.includes(nt)&&!nt.split(' ').every(w=>nm.includes(w)))continue;
+    if(D.sOff[s+1]===D.sOff[s]&&!D.stops.parent.includes(D.stops.id[s]))continue;
+    const key=nm; const score=(nm===nt?0:nm.startsWith(nt)?1:2)+(pla!=null?meters(pla,plo,D.stops.lat[s],D.stops.lon[s])/50000:0);
+    const par=D.stops.parent[s]?D.stopMap.get(D.stops.parent[s]):undefined; const si=par!=null?par:s;
+    const prev=seen.get(key); if(!prev||score<prev.score) seen.set(key,{score,r:{type:'STOP',id:D.id+SEP+D.stops.id[si],name:D.stops.name[si],lat:D.stops.lat[si],lon:D.stops.lon[si]}})}
+  const stops=[...seen.values()].sort((a,b)=>a.score-b.score).slice(0,8).map(x=>x.r);
+  let addr=[];
+  try{const r=await fetch0(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&accept-language=fr&q=${encodeURIComponent(text)}`+(pla!=null?`&viewbox=${plo-0.5},${pla+0.5},${plo+0.5},${pla-0.5}`:''));
+    if(r.ok) addr=(await r.json()).map(x=>{const a=x.address||{};const isA=!!a.road&&(x.addresstype==='building'||x.addresstype==='house'||a.house_number);
+      return {type:isA?'ADDRESS':'PLACE',id:'osm:'+x.osm_type+x.osm_id,name:x.name||[a.road,a.house_number].filter(Boolean).join(' ')||x.display_name.split(',')[0],lat:+x.lat,lon:+x.lon,street:a.road,houseNumber:a.house_number,
+        areas:[{name:a.city||a.town||a.village||a.municipality||''}],category:x.type}})}catch{}
+  return [200,stops.concat(addr)];
+}
+async function route(url){
+  const u=new URL(url), path=u.pathname.replace(/^\/api\/v\d+\//,''), q=u.searchParams;
+  await ready();
+  if(path==='geocode') return apiGeocode(q);
+  if(!FEEDS.size) return [503,{error:'Aucun flux GTFS téléchargé. Ouvre Paramètres › Sources GTFS.'}];
+  if(path==='plan') return apiPlan(q);
+  if(path==='trip') return apiTrip(q);
+  if(path==='stoptimes') return apiStoptimes(q);
+  if(path==='map/stops') return apiMapStops(q);
+  if(path==='reverse-geocode') return apiReverse(q);
+  if(path==='map/trips') return [200,[]]; // pas de positions de véhicules en direct
+  return [404,{error:'route inconnue'}];
+}
+const fetch0=window.fetch.bind(window);
+window.fetch=(u,o)=>{const s=typeof u==='string'?u:(u&&u.url)||'';
+  if(s.startsWith(LOCAL_API)) return route(s).then(([st,b])=>new Response(JSON.stringify(b),{status:st,headers:{'content-type':'application/json'}})).catch(e=>new Response(JSON.stringify({error:String(e)}),{status:500}));
+  return fetch0(u,o)};
+
+/* ---------- gestion des flux (Paramètres) ---------- */
+const GT={
+  LOCAL_API, cfg,
+  async catalog(){const r=await fetch0(`${cfg.api.replace(/\/$/,'')}/v1/catalog`,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();LSset('catalog',j);return j},
+  cachedCatalog:()=>LS('catalog'),
+  meta:()=>LS('meta')||{},
+  async download(feed,progress){
+    const P=t=>progress&&progress(t);
+    P('Téléchargement…');
+    const r=await fetch0(cfg.api.replace(/\/$/,'')+feed.download_url,{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status);
+    const total=+r.headers.get('content-length')||0, rd=r.body.getReader(), parts=[]; let got=0;
+    for(;;){const {value,done}=await rd.read();if(done)break;parts.push(value);got+=value.length;P(`Téléchargement… ${(got/1e6).toFixed(1)}${total?' / '+(total/1e6).toFixed(1):''} Mo`)}
+    const buf=await new Blob(parts).arrayBuffer();
+    const D=await buildFeed(feed.id,buf,P);
+    P('Enregistrement…'); await idbPut(feed.id,D); FEEDS.set(feed.id,prep(D));
+    const m=GT.meta(); m[feed.id]={at:Date.now(),src:feed.last_success,size:got,stops:D.stops.id.length,trips:D.trips.id.length,name:feed.name}; LSset('meta',m);
+    if(!cfg.feeds.includes(feed.id)){cfg.feeds.push(feed.id);saveCfg()}
+    P('Prêt ✓');
+  },
+  async remove(id){await idbDel(id).catch(()=>{});FEEDS.delete(id);cfg.feeds=cfg.feeds.filter(x=>x!==id);saveCfg();const m=GT.meta();delete m[id];LSset('meta',m)},
+  setRT(id,on){cfg.rt=cfg.rt.filter(x=>x!==id);if(on)cfg.rt.push(id);saveCfg();rtAt=0},
+  setApi(v){cfg.api=String(v||'').trim().replace(/\/$/,'');saveCfg()},
+  async autoUpdate(progress){ // flux plus récents sur le worker → re-téléchargement
+    if(!cfg.feeds.length||/TON-COMPTE/.test(cfg.api)) return;
+    const last=LS('lastCheck')||0; if(Date.now()-last<6*3600e3) return; LSset('lastCheck',Date.now());
+    try{const cat=await GT.catalog(), m=GT.meta();
+      for(const f of cat.feeds||[]) if(cfg.feeds.includes(f.id)&&f.download_url&&f.last_success&&f.last_success!==m[f.id]?.src){await GT.download(f,progress);readyP=null}}catch(e){console.warn('GTFS auto-update',e)}
+  },
+  ready
+};
+window.GTFS=GT;
+})();
+
+</script><script>
  
-const API = 'https://api.transitous.org/api';
+const API = window.GTFS.LOCAL_API; // moteur GTFS local (worker Cloudflare)
 const PLAN_VERSIONS = ['v5','v4','v3','v2','v1'];
-/* ===== Transitland (via le worker Cloudflare qui ajoute la clé API) =====
-   Arrêts, recherche d'arrêts, arrêt le plus proche et départs passent par Transitland.
-   Le calcul d'itinéraires avec correspondances reste sur le moteur MOTIS (Transitous). */
-const TL_DEFAULT_PROXY = '';   // ← tu peux mettre ici l'URL de ton worker (sinon : Paramètres › Données)
-const tlBase=()=>{ const b=String((S&&S.settings&&S.settings.tlProxy)||TL_DEFAULT_PROXY).replace(/\/+$/,''); if(!b) throw new Error('Worker Transitland non configuré'); return b };
-async function tl(path,params={}){
-  const q=new URLSearchParams(Object.entries(params).filter(([,v])=>v!=null&&v!=='')).toString();
-  const r=await fetch(`${tlBase()}${path}${q?'?'+q:''}`,{cache:'no-store'});
-  if(!r.ok) throw new Error('transitland '+r.status); return r.json();
-}
-const TL_PREFIX='tl:';
-const isTlId=id=>typeof id==='string'&&id.startsWith(TL_PREFIX);
-/* Un arrêt Transitland n'est pas connu du moteur d'itinéraires : on lui passe ses coordonnées. */
-const planPlace=p=>p&&p.id&&!isTlId(p.id)&&p.type==='STOP'?p.id:`${p.lat},${p.lon}`;
-function tlStop(s){ const c=s.geometry?.coordinates||[]; const par=s.parent;
-  return {type:'STOP',id:TL_PREFIX+(par?.onestop_id||s.onestop_id),onestopId:s.onestop_id,stopId:TL_PREFIX+s.onestop_id,
-    name:par?.stop_name||s.stop_name,lat:+c[1],lon:+c[0],track:s.platform_code||null,areas:[],source:'transitland'} }
-function dedupStops(list){ const seen=new Set(); return list.filter(x=>{ const k=nrmS(x.name)+'|'+x.lat.toFixed(3)+'|'+x.lon.toFixed(3); if(seen.has(k)) return false; seen.add(k); return true }) }
-async function tlStopsNear(lat,lon,radius=700,limit=50){
-  const d=await tl('/stops',{lat,lon,radius:Math.min(10000,Math.round(radius)),limit});
-  return dedupStops((d.stops||[]).filter(s=>s.geometry&&(s.location_type==null||s.location_type<=1)).map(tlStop));
-}
-async function tlStopSearch(text,near){
-  const d=await tl('/stops',{search:text,limit:40,...(near?{lat:near.lat,lon:near.lon,radius:100000}:{})}).catch(()=>near?tl('/stops',{search:text,limit:40}):Promise.reject());
-  return dedupStops((d.stops||[]).filter(s=>s.geometry).map(tlStop));
-}
-/* Adresses : Nominatim (Transitland ne fournit que des données de transport). */
-async function addrSearch(text,near){
-  const u=`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&accept-language=fr&q=${encodeURIComponent(text)}`+(near?`&viewbox=${near.lon-0.5},${near.lat+0.5},${near.lon+0.5},${near.lat-0.5}`:'');
-  const r=await fetch(u); if(!r.ok) return [];
-  return (await r.json()).map(x=>{ const a=x.address||{}; const road=[a.road||a.pedestrian,a.house_number].filter(Boolean).join(' ');
-    return {type:a.house_number||a.road?'ADDRESS':'PLACE',id:'osm:'+x.osm_type+x.osm_id,name:road||x.name||String(x.display_name).split(',')[0],lat:+x.lat,lon:+x.lon,
-      zip:a.postcode||'',areas:[{name:a.city||a.town||a.village||a.municipality||'',default:true}].filter(z=>z.name)} });
-}
-/* Départs / arrivées d'un arrêt, convertis au format « stopTimes » utilisé par l'appli. */
-const tlKeyCache=new Map();
-async function tlStopKey(st){
-  if(st.onestopId) return st.onestopId;
-  if(isTlId(st.stopId)) return st.stopId.slice(TL_PREFIX.length);
-  if(isTlId(st.id)) return st.id.slice(TL_PREFIX.length);
-  if(!Number.isFinite(+st.lat)) return null;
-  const k=nrmS(st.name||'')+'|'+(+st.lat).toFixed(4)+'|'+(+st.lon).toFixed(4); if(tlKeyCache.has(k)) return tlKeyCache.get(k);
-  const d=await tl('/stops',{lat:+st.lat,lon:+st.lon,radius:150,limit:20}).catch(()=>({stops:[]}));
-  const list=(d.stops||[]).filter(s=>s.geometry).map(s=>({s,km:kmDist(s.geometry.coordinates,[+st.lon,+st.lat]),same:nrmS(s.stop_name)===nrmS(st.name||'')||nrmS(s.parent?.stop_name||'')===nrmS(st.name||'')}))
-    .sort((a,b)=>(b.same-a.same)||(a.km-b.km));
-  const key=list[0]?.s.onestop_id||null; tlKeyCache.set(k,key); return key;
-}
-const TL_MODE={0:'TRAM',1:'SUBWAY',2:'RAIL',3:'BUS',4:'FERRY',5:'TRAM',6:'AERIAL_LIFT',7:'FUNICULAR',11:'BUS',12:'RAIL'};
-const tlMode=t=>TL_MODE[t]||(t>=100&&t<200?'RAIL':t>=700&&t<800?'BUS':t>=900&&t<1000?'TRAM':t>=400&&t<500?'SUBWAY':t>=1000&&t<1100?'FERRY':t>=1300&&t<1400?'AERIAL_LIFT':t===1400?'FUNICULAR':'BUS');
-function tlTime(date,ev){ if(!ev) return null; if(ev.estimated_utc) return ev.estimated_utc; if(ev.scheduled_utc) return ev.scheduled_utc; return null }
-function tlSched(date,ev,local){ if(ev?.scheduled_utc) return ev.scheduled_utc; const t=ev?.scheduled||local; if(!t) return null;
-  const [h,m,sec]=t.split(':').map(Number); const d=new Date(date+'T00:00:00'); d.setSeconds(h*3600+m*60+(sec||0)); return d.toISOString() }
-async function tlStopTimes(st,{time,arriveBy=false,n=40,window=7200}={}){
-  const key=await tlStopKey(st); if(!key) return {stopTimes:[]};
-  const t=new Date(time||Date.now()), pad=x=>String(x).padStart(2,'0');
-  const date=`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`, hhmm=`${pad(t.getHours())}:${pad(t.getMinutes())}:00`;
-  const d=await tl(`/stops/${encodeURIComponent(key)}/departures`,{date,start_time:hhmm,next:window,limit:n,include_alerts:'true'});
-  const out=[];
-  (d.stops||[]).forEach(s=>{ const c=s.geometry?.coordinates||[];
-    (s.departures||[]).forEach(x=>{ const tr=x.trip||{}, ro=tr.route||{};
-      const sDep=tlSched(date,x.departure,x.departure_time), sArr=tlSched(date,x.arrival,x.arrival_time);
-      out.push({mode:tlMode(ro.route_type),routeShortName:ro.route_short_name||ro.route_long_name,displayName:ro.route_short_name,
-        routeColor:ro.route_color,routeTextColor:ro.route_text_color,agencyName:ro.agency?.agency_name,
-        headsign:x.stop_headsign||tr.trip_headsign,tripId:TL_PREFIX+(tr.trip_id||''),realTime:!!(x.departure?.estimated||x.departure?.estimated_utc),
-        cancelled:x.schedule_relationship==='CANCELED'||x.schedule_relationship==='CANCELLED',
-        place:{name:s.parent?.stop_name||s.stop_name,stopId:TL_PREFIX+s.onestop_id,lat:+c[1],lon:+c[0],
-          track:s.platform_code||null,scheduledTrack:s.platform_code||null,
-          scheduledDeparture:sDep,departure:tlTime(date,x.departure)||sDep,scheduledArrival:sArr,arrival:tlTime(date,x.arrival)||sArr}});
-    }) });
-  out.sort((a,b)=>new Date(arriveBy?a.place.arrival:a.place.departure)-new Date(arriveBy?b.place.arrival:b.place.departure));
-  return {stopTimes:out};
-}
 
  
 const store = {
@@ -377,7 +677,7 @@ function setNearestOnly(on){
   if(selDest){ loadedFor=null; $('#journeys').innerHTML=''; loadJourneys() }
   toast(on?'Arrêt le plus proche':'Autres arrêts acceptés');
 }
-function syncNearestUI(){ const tp=document.getElementById('tlProxy'); if(tp&&!tp.value) tp.value=S.settings.tlProxy||''; const on=S.settings.nearestOnly!==false; if($('#nearestOn')) $('#nearestOn').checked=on;
+function syncNearestUI(){ const on=S.settings.nearestOnly!==false; if($('#nearestOn')) $('#nearestOn').checked=on;
   if($('#nearestTxt')) $('#nearestTxt').textContent=on?'Trajets jusqu\'à l\'arrêt le plus proche de la destination, puis marche jusqu\'à l\'adresse ou au lieu de destination':'Tous les arrêts proches sont acceptés, avec marche jusqu\'à la destination' }
 function setSmsTab(on){
   S.settings.smsOn=on; save(); applySmsTab();
@@ -403,18 +703,17 @@ function locate(force){
 
  
 async function geocode(text){
-  const [st,ad]=await Promise.allSettled([tlStopSearch(text,pos),addrSearch(text,pos)]);
-  if(st.status==='rejected'&&ad.status==='rejected') throw new Error('geocode');
-  return [...(st.value||[]),...(ad.value||[])];
+  const u = `${API}/v1/geocode?text=${encodeURIComponent(text)}&language=fr`+(pos?`&place=${pos.lat},${pos.lon}`:'');
+  const r = await fetch(u); if(!r.ok) throw new Error('geocode'); return r.json();
 }
 let planVersion=(()=>{try{return localStorage.getItem('bd_planv')}catch{return null}})();
-const placeOf=p=>planPlace(p);
+const placeOf=p=>p.type==='STOP'&&p.id&&String(p.id).includes('::')?p.id:`${p.lat},${p.lon}`;
 /* Départ depuis une dalle : comme « Ma position », on part des coordonnées de la dalle pour que le trajet inclue la marche jusqu'à l'arrêt de départ. */
 const fromPlaceOf=p=>Number.isFinite(+p.lat)&&Number.isFinite(+p.lon)?`${p.lat},${p.lon}`:placeOf(p);
 async function plan(dest, time, cursor, from, quick){
   if(!from&&!pos) throw new Error('nopos');
   const P=(!from&&listPos)?listPos:pos;    
-  const to = planPlace(dest);
+  const to = dest.type==='STOP' && dest.id && String(dest.id).includes('::') ? dest.id : `${dest.lat},${dest.lon}`;
    
   let qs = `fromPlace=${encodeURIComponent(from?fromPlaceOf(from):P.lat+','+P.lon)}&toPlace=${encodeURIComponent(to)}&time=${encodeURIComponent((time||new Date()).toISOString())}`
     +`&numItineraries=10&maxPreTransitTime=900&preTransitModes=WALK&searchWindow=5400&detailedTransfers=true&joinInterlinedLegs=false`;
@@ -440,14 +739,21 @@ async function plan(dest, time, cursor, from, quick){
  
 async function nearestStop(p){
   if(!p||p.type==='STOP'||S.settings.nearestOnly===false) return p;    
-  if(p.nearStop&&p.nearStop.id) return p.nearStop;
+  if(p.nearStop&&p.nearStop.id&&String(p.nearStop.id).includes('::')) return p.nearStop;
   const pick=list=>{ list=(list||[]).filter(x=>x&&x.lat!=null&&(x.stopId||x.id)); if(!list.length) return null;
     list.sort((a,b)=>dist(p,a)-dist(p,b)); const st=list[0];
-    return {type:'STOP',id:st.id||st.stopId,onestopId:st.onestopId,name:st.name,lat:st.lat,lon:st.lon} };
+    return {type:'STOP',id:st.stopId||st.id,name:st.name,lat:st.lat,lon:st.lon} };
   let found=null;
-  for(const rad of [700,1500,3000]){            // ~700 m, puis 1,5 km, puis 3 km (Transitland)
-    try{ found=pick(await tlStopsNear(p.lat,p.lon,rad)) }catch{}
+  for(const d of [0.007,0.015,0.03]){            // ~700 m, puis 1,5 km, puis 3 km
+    for(const v of ['v1','v5','v2']){
+      try{const r=await fetch(`${API}/${v}/map/stops?min=${p.lat+d},${p.lon-d*1.4}&max=${p.lat-d},${p.lon+d*1.4}`); if(!r.ok) continue;
+        found=pick(await r.json()); break}catch{}
+    }
     if(found) break;
+  }
+  if(!found) for(const v of ['v1','v5']){
+    try{const r=await fetch(`${API}/${v}/reverse-geocode?place=${p.lat},${p.lon}&type=STOP`); if(!r.ok) continue;
+      found=pick((await r.json()).filter(x=>x.type==='STOP')); break}catch{}
   }
   if(found){ p.nearStop=found; const d=S.dests.find(x=>x.uid===p.uid); if(d&&d!==p) d.nearStop=found; save(); return found }
   return p;
@@ -469,7 +775,7 @@ async function finalWalkFor(orig,stop){
   let coords=null, dur=null, distM=null;
   try{
     for(const v of planVersion?[planVersion]:PLAN_VERSIONS){
-      const r=await fetch(`${API}/${v}/plan?fromPlace=${encodeURIComponent(planPlace(stop))}&toPlace=${orig.lat},${orig.lon}&directModes=WALK&maxDirectTime=3600&numItineraries=1&detailedTransfers=true`);
+      const r=await fetch(`${API}/${v}/plan?fromPlace=${encodeURIComponent(stop.id)}&toPlace=${orig.lat},${orig.lon}&directModes=WALK&maxDirectTime=3600&numItineraries=1&detailedTransfers=true`);
       if(!r.ok) continue; const d=await r.json();
       const w=(d.direct||[]).find(x=>x.legs.every(l=>l.mode==='WALK'))||(d.itineraries||[]).find(x=>x.legs.every(l=>l.mode==='WALK'));
       if(w){ coords=w.legs.flatMap(legCoords); dur=w.duration; distM=w.legs.reduce((a,l)=>a+(l.distance||0),0); w._legs=w.legs } break;
@@ -518,7 +824,7 @@ async function walkOnlyFor(d,dest,from){
   const isW=x=>x&&x.legs&&x.legs.length&&x.legs.every(l=>l.mode==='WALK');
   if(dest.type!=='STOP'||!(S.settings.nearestOnly!==false)){ const w=(d.direct||[]).find(isW); if(w) return w }
   const P=from?null:(listPos||pos); if(!from&&!P) return null;
-  const fp=from?placeOf(from):P.lat+','+P.lon, tp=dest.type==='STOP'&&dest.id?dest.id:`${dest.lat},${dest.lon}`;
+  const fp=from?placeOf(from):P.lat+','+P.lon, tp=dest.type==='STOP'&&dest.id&&String(dest.id).includes('::')?dest.id:`${dest.lat},${dest.lon}`;
   for(const v of planVersion?[planVersion]:PLAN_VERSIONS){
     try{ const r=await fetch(`${API}/${v}/plan?fromPlace=${encodeURIComponent(fp)}&toPlace=${encodeURIComponent(tp)}&directModes=WALK&maxDirectTime=7200&numItineraries=1&detailedTransfers=true&time=${encodeURIComponent((planTime||new Date()).toISOString())}`);
       if(!r.ok) continue; const j=await r.json(); return (j.direct||[]).find(isW)||(j.itineraries||[]).find(isW)||null }catch(e){}
@@ -814,7 +1120,7 @@ async function loadJourneys(force){ lastListLoad=Date.now();
     if(!data.length){box.innerHTML='<div class="card glass empty">Aucun départ à proximité.</div>';return}
     setListTitle();
     renderJourneyList(); { const liveCandidates=lastJourneys.filter(it=>(it.legs||[]).some(l=>l.mode!=='WALK'&&l.tripId&&+new Date(l.startTime)<=Date.now()+30*60000&&+new Date(l.endTime)>Date.now()-30*60000)).slice(0,5); Promise.all(liveCandidates.map(liveRefreshIt)).then(r=>{ if(r.some(Boolean)&&gen===jGen) renderJourneyList() }) }    
-  }catch(e){ if(gen===jGen&&(first||!lastJourneys.length)) box.innerHTML='<div class="card glass empty">Impossible de joindre Transitous. Tire vers le bas ou appuie sur Maintenant pour réessayer.</div>'; }
+  }catch(e){ if(gen===jGen&&(first||!lastJourneys.length)) box.innerHTML='<div class="card glass empty">Aucun horaire trouvé. Vérifie que les flux GTFS sont téléchargés (Paramètres › Sources GTFS). Tire vers le bas ou appuie sur Maintenant pour réessayer.</div>'; }
   finally{ if(gen===jGen){ loading=false; $('#jrHead').classList.remove('busy'); if(box.querySelector(':scope > .spin')&&!lastJourneys.length) box.innerHTML='<div class="card glass empty">Aucun départ trouvé. Appuie sur Maintenant pour réessayer.</div>' } }
 }
 let shown=5;
@@ -2356,9 +2662,11 @@ async function loadOsmPlatforms(it){
 /* Quais OSM pour les cartes de parcours : seulement pour les arrêts dont aucun quai n'est connu. */
 const osmCardTried=new Set(); let osmCardBusy=false;
 async function learnTracksFromStopTimes(st,l,atISO,isDep=true){
-  for(const v of ['tl']){
+  const q=(st.stopId?`stopId=${encodeURIComponent(st.stopId)}`:`center=${st.lat},${st.lon}&radius=100`)+(isDep?'':'&arriveBy=true');
+  for(const v of ['v1','v4','v5']){
     try{
-      const d=await tlStopTimes({...st,stopId:isTlId(st.stopId)?st.stopId:null},{time:atISO,arriveBy:!isDep,n:40}); let got=false;
+      const r=await fetch(`${API}/${v}/stoptimes?${q}&n=40&time=${atISO}`,{cache:'no-store'}); if(!r.ok)continue;
+      const d=await r.json(); let got=false;
       (d?.stopTimes||[]).forEach(x=>{ const pl=x.place; const tv=platformValue({track:pl?.scheduledTrack})||platformValue(pl); if(!tv)return;
         const lg={mode:x.mode,routeShortName:x.routeShortName||x.displayName,headsign:x.headsign,startTime:pl.scheduledDeparture||pl.departure||pl.scheduledArrival||pl.arrival};
         // même arrêt : mémorise pour cette ligne et direction ; même course : mémorise pour la course exacte
@@ -2739,7 +3047,7 @@ async function textReplStops(alerts,stops){
   const cx=stops.filter(x=>x.cancelled), c0=cx[0]; if(c0?.lat==null) return;
   const have=new Set(stops.map(x=>nrmS(x.name))), found=[];
   for(const n of [...cand].slice(0,6)){
-    let r=replTextCache.get(n); if(r===undefined){ try{ r=await tlStopSearch(n,{lat:c0.lat,lon:c0.lon}) }catch{ r=[] } replTextCache.set(n,r) }
+    let r=replTextCache.get(n); if(r===undefined){ try{ const u=`${API}/v1/geocode?text=${encodeURIComponent(n)}&type=STOP&language=fr&place=${c0.lat},${c0.lon}`; const q=await fetch(u); r=q.ok?await q.json():[] }catch{ r=[] } replTextCache.set(n,r) }
     const best=(r||[]).filter(x=>x.lat!=null&&(!x.type||x.type==='STOP')).map(x=>({...x,km:kmDist([x.lon,x.lat],[c0.lon,c0.lat])})).filter(x=>x.km<1.5&&!have.has(nrmS(x.name))).sort((a,b)=>a.km-b.km)[0];
     if(best&&!found.some(f=>nrmS(f.name)===nrmS(best.name))) found.push(best) }
   if(!found.length) return;
@@ -3407,7 +3715,7 @@ function showCovUpdate(){ const c=S.cov||{}, a=c.added||[];
     <p class="muted" style="font-size:11px;margin-top:10px">Source : liste des données de Transitous, vérifiée automatiquement une fois par jour.</p>`;
   d.querySelector('button').onclick=()=>d.close(); d.showModal?d.showModal():d.setAttribute('open','');
 }
-setTimeout(()=>updateCoverage(false),4000);
+/* couverture Transitous désactivée : la couverture = flux GTFS du serveur */
 function toggleInfo(on){
   const v=$('#infoView'); if(on&&!$('#countryList').innerHTML)
     $('#countryList').innerHTML=`<p class="muted" style="font-size:12px;margin:4px 6px 8px">${COVERAGE.length+((S.cov?.extra)||[]).length} pays et territoires</p>${(()=>{ const c=S.cov||{}, n=(c.added||[]).length;
@@ -3549,4 +3857,126 @@ new MutationObserver(()=>requestAnimationFrame(syncIOSWallpaperTint)).observe(do
 }catch(e){} })();
 
 requestAnimationFrame(function(){requestAnimationFrame(function(){window.__bootShow&&window.__bootShow()})});
+</script><script>
+/* ===== BusDirect – Paramètres › Sources GTFS + Administration ===== */
+(()=>{
+const G=window.GTFS, $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const css=document.createElement('style');
+css.textContent=`.gt-feed{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid rgba(127,127,127,.18)}.gt-feed:first-child{border-top:0}
+.gt-feed .gt-n{flex:1;min-width:0}.gt-feed .gt-n b{display:block;font-size:15px}.gt-feed small{color:var(--muted,#8a94a6);font-size:12px;display:block;overflow-wrap:anywhere}
+.gt-in{width:100%;box-sizing:border-box;padding:11px 12px;margin:6px 0;border-radius:12px;border:1px solid rgba(127,127,127,.3);background:rgba(127,127,127,.1);color:inherit;font:inherit}
+.gt-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.gt-row .btn{flex:1}
+#gtAdmin{position:fixed;inset:0;z-index:9999;display:none;background:var(--bg,#070b14);overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 30px)}
+#gtAdmin.on{display:block}#gtAdmin h2{margin:6px 0 4px}#gtAdmin h3{margin:18px 4px 6px}#gtAdmin label{display:block;font-size:13px;margin-top:6px}
+#gtAdmin pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-height:45vh;overflow:auto;margin:6px 0 0}
+.gt-prog{font-size:12px;color:var(--muted,#8a94a6);margin-top:4px;min-height:16px}`;
+document.head.appendChild(css);
+
+/* ---- section Sources GTFS (utilisateurs) ---- */
+const sec=document.createElement('div');
+sec.innerHTML=`<h3>Sources GTFS</h3><div class="card glass" id="gtCard">
+<div class="muted" style="font-size:12px">Horaires téléchargés depuis le serveur BusDirect et gardés sur cet appareil. Itinéraires directs (sans correspondance).</div>
+<div id="gtList" style="margin-top:8px"></div><div class="gt-prog" id="gtProg"></div>
+<div class="gt-row"><button class="btn ghost sm" type="button" id="gtReload">↻ Catalogue</button></div></div>
+<h3>Administration</h3><div class="card glass"><div class="set"><div><b>🛠️ Gestion des sources GTFS</b><div class="muted" style="font-size:12px">Ajouter des flux, importer un ZIP, lancer les imports (jeton requis)</div></div><button class="btn ghost sm" type="button" id="gtAdminBtn">Ouvrir</button></div></div>`;
+const anchor=[...document.querySelectorAll('#v-parametres h3')].find(h=>h.textContent.trim()==='Données');
+anchor?anchor.before(...sec.childNodes):$('#v-parametres')?.append(...sec.childNodes);
+
+const prog=t=>{const e=$('#gtProg');if(e)e.textContent=t||''};
+const fmtD=t=>t?new Date(t).toLocaleString('fr-CH',{dateStyle:'short',timeStyle:'short'}):'—';
+let busy=false;
+async function renderList(fresh){
+  const box=$('#gtList'); if(!box) return;
+  if(/TON-COMPTE/.test(G.cfg.api)){box.innerHTML='<div class="muted" style="font-size:13px">Serveur non configuré. Ouvre l\'administration pour saisir l\'URL du worker.</div>';return}
+  let cat=G.cachedCatalog();
+  if(fresh||!cat){try{prog('Chargement du catalogue…');cat=await G.catalog();prog('')}catch(e){prog('Catalogue indisponible ('+e.message+')')}}
+  const feeds=(cat?.feeds||[]).filter(f=>f.enabled), meta=G.meta();
+  if(!feeds.length){box.innerHTML='<div class="muted" style="font-size:13px">Aucun flux publié sur le serveur pour l\'instant.</div>';return}
+  box.innerHTML=feeds.map(f=>{
+    if(f.kind==='realtime') return `<div class="gt-feed"><div class="gt-n"><b>⚡ ${esc(f.name)}</b><small>${esc(f.country)} · temps réel${f.attribution?' · '+esc(f.attribution):''}</small></div><label class="switch"><input type="checkbox" data-rt="${esc(f.id)}" ${G.cfg.rt.includes(f.id)?'checked':''}><span></span></label></div>`;
+    const m=meta[f.id], have=G.cfg.feeds.includes(f.id), stale=have&&m&&f.last_success&&f.last_success!==m.src;
+    return `<div class="gt-feed"><div class="gt-n"><b>🗂️ ${esc(f.name)}</b><small>${esc(f.country)}${have&&m?` · ${(m.size/1e6).toFixed(1)} Mo · ${m.stops} arrêts · maj ${fmtD(m.at)}`:f.download_url?' · disponible':' · pas encore importé sur le serveur'}${stale?' · <b style="color:#ff9f0a">mise à jour dispo</b>':''}${f.attribution?'<br>'+esc(f.attribution):''}</small></div>
+      ${f.download_url?`<button class="btn ghost sm" type="button" data-dl="${esc(f.id)}">${have?(stale?'Mettre à jour':'↻'):'Télécharger'}</button>`:''}${have?`<button class="btn ghost sm" type="button" data-rm="${esc(f.id)}">✕</button>`:''}</div>`}).join('');
+  box.querySelectorAll('[data-rt]').forEach(i=>i.onchange=()=>G.setRT(i.dataset.rt,i.checked));
+  box.querySelectorAll('[data-dl]').forEach(b=>b.onclick=async()=>{if(busy)return;busy=true;const f=feeds.find(x=>x.id===b.dataset.dl);
+    try{await G.download(f,prog);try{toast('Horaires prêts : '+f.name)}catch(_){}try{if(selDest)loadJourneys()}catch(_){}}catch(e){prog('Échec : '+e.message)}busy=false;renderList()});
+  box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{if(!confirm('Supprimer ces horaires de l\'appareil ?'))return;await G.remove(b.dataset.rm);renderList()});
+}
+$('#gtReload').onclick=()=>renderList(true);
+renderList(false);
+setTimeout(()=>G.autoUpdate(prog).then(()=>renderList()),4000);
+
+/* ---- page d'administration ---- */
+const ad=document.createElement('div'); ad.id='gtAdmin';
+ad.innerHTML=`<div class="row between"><h2>Administration GTFS</h2><button class="map-btn" type="button" id="gtClose">✕</button></div>
+<h3>Connexion</h3><div class="card glass">
+<label>URL du worker<input class="gt-in" id="gaApi" placeholder="https://busdirect-gtfs-api.TON-COMPTE.workers.dev" autocapitalize="off" autocorrect="off"></label>
+<label>Jeton administrateur<input class="gt-in" id="gaTok" type="password" autocomplete="off"></label>
+<div class="set"><span style="font-size:13px">Mémoriser le jeton sur cet appareil</span><label class="switch"><input type="checkbox" id="gaKeep"><span></span></label></div>
+<div class="muted" style="font-size:12px">Le jeton n'est jamais écrit dans le code de l'appli. Sans mémorisation, il est oublié à la fermeture.</div>
+<div class="gt-row"><button class="btn sm" type="button" id="gaSave">Enregistrer</button><button class="btn ghost sm" type="button" id="gaHealth">Tester</button></div></div>
+<h3>Flux sur Cloudflare</h3><div class="card glass"><div class="gt-row" style="margin:0 0 6px"><button class="btn ghost sm" type="button" id="gaList">↻ Actualiser</button></div><div id="gaFeeds"><div class="muted" style="font-size:13px">Connecte-toi pour voir les flux du serveur.</div></div></div>
+<h3>Ajouter / modifier un flux</h3><div class="card glass">
+<label>Identifiant<input class="gt-in" id="gaId" placeholder="ch-operateur-gtfs" autocapitalize="off"></label>
+<label>Pays (ISO 2 lettres)<input class="gt-in" id="gaCountry" value="CH" maxlength="2"></label>
+<label>Nom<input class="gt-in" id="gaName" placeholder="Nom du réseau"></label>
+<label>Type<select class="gt-in" id="gaKind"><option value="static">GTFS statique</option><option value="realtime">GTFS-RT (TripUpdates)</option></select></label>
+<label>URL source<input class="gt-in" id="gaUrl" type="url" placeholder="https://…" autocapitalize="off"></label>
+<label>Format<input class="gt-in" id="gaFormat" value="gtfs"></label>
+<label>Licence<input class="gt-in" id="gaLic"></label>
+<label>Attribution<input class="gt-in" id="gaAttr"></label>
+<div class="set"><span style="font-size:13px">Activé</span><label class="switch"><input type="checkbox" id="gaOn" checked><span></span></label></div>
+<div class="gt-row"><button class="btn sm" type="button" id="gaAdd">Enregistrer le flux</button></div></div>
+<h3>Importer un ZIP GTFS</h3><div class="card glass">
+<label>Flux statique<select class="gt-in" id="gaUpId"></select></label>
+<label>Fichier ZIP<input class="gt-in" id="gaZip" type="file" accept=".zip,application/zip"></label>
+<div class="gt-row"><button class="btn sm" type="button" id="gaUp">Envoyer vers R2</button></div></div>
+<h3>Actions</h3><div class="card glass"><div class="gt-row">
+<button class="btn ghost sm" type="button" id="gaRefresh">Lancer un lot d'import</button><button class="btn ghost sm" type="button" id="gaCat">Catalogue</button><button class="btn ghost sm" type="button" id="gaRuns">Historique</button></div>
+<pre id="gaOut">En attente…</pre></div>`;
+document.body.appendChild(ad);
+const tokKey='bd_gtfs_admin_token';
+const getTok=()=>sessionStorage.getItem(tokKey)||localStorage.getItem(tokKey)||'';
+const show=x=>{$('#gaOut').textContent=typeof x==='string'?x:JSON.stringify(x,null,2)};
+const base=()=>($('#gaApi').value||G.cfg.api).trim().replace(/\/+$/,'');
+async function call(path,opts={}){const r=await fetch(base()+path,{...opts,headers:{Authorization:'Bearer '+$('#gaTok').value,...(opts.headers||{})}});const t=await r.text();let d;try{d=JSON.parse(t)}catch{d=t}if(!r.ok)throw new Error((r.status===401?'Jeton refusé · ':'')+JSON.stringify(d));return d}
+let srvFeeds=[];
+async function fillUpIds(){
+  const box=$('#gaFeeds');
+  if(!$('#gaTok').value){box.innerHTML='<div class="muted" style="font-size:13px">Saisis le jeton puis touche Enregistrer.</div>';return}
+  try{srvFeeds=(await call('/admin/feeds')).feeds||[]}catch(e){box.innerHTML=`<div class="muted" style="font-size:13px">${esc(e.message)}</div>`;return}
+  $('#gaUpId').innerHTML=srvFeeds.filter(f=>f.kind==='static').map(f=>`<option value="${esc(f.id)}">${esc(f.name)} (${esc(f.id)})</option>`).join('')||'<option value="">Aucun flux statique</option>';
+  box.innerHTML=srvFeeds.length?srvFeeds.map(f=>{const st=f.last_status==='error'?'❌ erreur':f.last_status?('✅ '+f.last_status):'⏳ jamais importé';
+    return `<div class="gt-feed" style="flex-wrap:wrap"><div class="gt-n"><b>${f.kind==='realtime'?'⚡':'🗂️'} ${esc(f.name)}${f.enabled?'':' <span style="color:#ff9f0a">(désactivé)</span>'}</b>
+      <small>${esc(f.id)} · ${esc(f.country)} · ${f.kind==='realtime'?'temps réel':'statique · '+st}${f.last_success?' · '+fmtD(f.last_success):''}</small>
+      <small>${esc(f.url)}</small>${f.error?`<small style="color:#ff453a">${esc(f.error)}</small>`:''}</div>
+      <div class="gt-row" style="width:100%">${f.kind==='static'?`<button class="btn ghost sm" type="button" data-a="refresh" data-id="${esc(f.id)}">Importer</button>`:''}
+      <button class="btn ghost sm" type="button" data-a="${f.enabled?'disable':'enable'}" data-id="${esc(f.id)}">${f.enabled?'Désactiver':'Activer'}</button>
+      <button class="btn ghost sm" type="button" data-a="edit" data-id="${esc(f.id)}">Modifier</button>
+      <button class="btn ghost sm" type="button" data-a="del" data-id="${esc(f.id)}" style="color:#ff453a">Supprimer</button></div></div>`}).join(''):'<div class="muted" style="font-size:13px">Aucun flux enregistré sur le serveur.</div>';
+  box.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{const id=b.dataset.id,f=srvFeeds.find(x=>x.id===id),a=b.dataset.a;
+    try{
+      if(a==='edit'){$('#gaId').value=f.id;$('#gaCountry').value=f.country;$('#gaName').value=f.name;$('#gaKind').value=f.kind;$('#gaUrl').value=f.url;$('#gaFormat').value=f.format||'gtfs';$('#gaLic').value=f.license||'';$('#gaAttr').value=f.attribution||'';$('#gaOn').checked=!!f.enabled;$('#gaId').scrollIntoView({behavior:'smooth',block:'center'});return}
+      if(a==='del'){if(!confirm(`Supprimer « ${f.name} » du serveur ?\nLe flux, son ZIP et ses archives dans R2 seront effacés.`))return;show(await call('/admin/feeds/'+encodeURIComponent(id),{method:'DELETE'}))}
+      if(a==='refresh'){b.disabled=true;b.textContent='Import…';show(await call('/admin/refresh/'+encodeURIComponent(id),{method:'POST'}))}
+      if(a==='enable'||a==='disable')show(await call('/admin/feeds/'+encodeURIComponent(id)+'/'+a,{method:'POST'}));
+    }catch(e){show(e.message)}
+    fillUpIds()});
+}
+function openAdmin(){ $('#gaApi').value=/TON-COMPTE/.test(G.cfg.api)?'':G.cfg.api; $('#gaTok').value=getTok(); $('#gaKeep').checked=!!localStorage.getItem(tokKey); ad.classList.add('on'); fillUpIds() }
+$('#gtAdminBtn').onclick=openAdmin;
+$('#gaList').onclick=()=>fillUpIds();
+$('#gtClose').onclick=()=>{ad.classList.remove('on');renderList(true)};
+$('#gaSave').onclick=()=>{G.setApi($('#gaApi').value);const t=$('#gaTok').value;sessionStorage.setItem(tokKey,t);if($('#gaKeep').checked)localStorage.setItem(tokKey,t);else localStorage.removeItem(tokKey);show('Enregistré.');fillUpIds()};
+$('#gaHealth').onclick=async()=>{try{show(await fetch(base()+'/health').then(r=>r.json()))}catch(e){show('Serveur injoignable : '+e.message+'\nVérifie l\'URL et que PUBLIC_ORIGIN du worker contient l\'adresse de BusDirect.')}};
+$('#gaAdd').onclick=async()=>{try{const f={id:$('#gaId').value.trim(),country:$('#gaCountry').value.trim().toUpperCase(),name:$('#gaName').value.trim(),kind:$('#gaKind').value,url:$('#gaUrl').value.trim(),format:$('#gaFormat').value.trim()||'gtfs',license:$('#gaLic').value.trim(),attribution:$('#gaAttr').value.trim(),enabled:$('#gaOn').checked};
+  show(await call('/admin/feeds/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify([f])}));await fillUpIds();if(f.kind==='static')$('#gaUpId').value=f.id}catch(e){show(e.message)}};
+$('#gaUp').onclick=async()=>{try{const f=$('#gaZip').files[0];if(!f)throw Error('Choisis un fichier ZIP.');const id=$('#gaUpId').value;if(!id)throw Error('Choisis un flux.');show(`Envoi de ${(f.size/1e6).toFixed(1)} Mo…`);
+  show(await call('/admin/upload/'+encodeURIComponent(id),{method:'PUT',headers:{'Content-Type':'application/zip'},body:f}));fillUpIds()}catch(e){show(e.message)}};
+$('#gaRefresh').onclick=async()=>{show('Import en cours…');try{show(await call('/admin/refresh',{method:'POST'}));fillUpIds()}catch(e){show(e.message)}};
+$('#gaCat').onclick=async()=>{try{show(await G.catalog())}catch(e){show(e.message)}};
+$('#gaRuns').onclick=async()=>{try{show(await call('/admin/runs'))}catch(e){show(e.message)}};
+})();
+
 </script></body></html>
