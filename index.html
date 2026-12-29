@@ -2382,6 +2382,7 @@ let themeToggle=document.getElementById('themeToggle'); // ancien, peut être nu
 const statusHint=document.getElementById('statusHint');
 const html=document.documentElement;
 const MODEL_KEY='mistral_selected_model';
+function safeLocalSet(k,v){ try{ localStorage.setItem(k,v); return true; }catch(e){ return false; } }
 const DEFAULT_MODELS=['mistral-large-latest','mistral-small-latest','open-mistral-nemo','open-mixtral-8x7b','open-mixtral-8x22b','mistral-embed','codestral-latest'];
 let MODEL=localStorage.getItem(MODEL_KEY)||''; // sera défini au 1er test
 const HISTORY_KEY='mistral_chat_history';
@@ -2391,12 +2392,13 @@ const FIXED_EMOJI='💼';
 let conversation=[], isGenerating=false, agents=[], activeAgentId=null, editingAgentId=null, attachedFile=null, attachedImageUrl=null;
 let currentHistoryId=null; // id de la discussion chargée, pour écraser au save
 
-function applyTheme(t){html.setAttribute('data-theme',t);if(themeToggle) themeToggle.textContent=t==='dark'?'☀️':'🌙';localStorage.setItem('mistral_theme',t); const bIcon=document.getElementById('burgerThemeIcon'); const bLabel=document.getElementById('burgerThemeLabel'); if(bIcon && bLabel){ if(t==='dark'){bIcon.textContent='☀️'; bLabel.textContent='Mode clair';} else {bIcon.textContent='🌙'; bLabel.textContent='Mode sombre';} } }
+function applyTheme(t){html.setAttribute('data-theme',t);if(themeToggle) themeToggle.textContent=t==='dark'?'☀️':'🌙';safeLocalSet('mistral_theme',t); const bIcon=document.getElementById('burgerThemeIcon'); const bLabel=document.getElementById('burgerThemeLabel'); if(bIcon && bLabel){ if(t==='dark'){bIcon.textContent='☀️'; bLabel.textContent='Mode clair';} else {bIcon.textContent='🌙'; bLabel.textContent='Mode sombre';} } }
 const savedTheme=localStorage.getItem('mistral_theme');
 if(savedTheme) applyTheme(savedTheme); else if(window.matchMedia('(prefers-color-scheme: light)').matches) applyTheme('light'); else applyTheme('dark');
 if(themeToggle) themeToggle.addEventListener('click',()=>applyTheme(html.getAttribute('data-theme')==='dark'?'light':'dark'));
 
-function getApiKey(){ return localStorage.getItem('mistral_api_key')||''; }
+let apiKeyMemory='';
+function getApiKey(){ return apiKeyMemory || localStorage.getItem('mistral_api_key') || ''; }
 
 function enableInput(){
   userInput.disabled=false;
@@ -2529,13 +2531,14 @@ saveKeyBtn.addEventListener('click',async()=>{
   keyStatus.style.color='';
   keyStatus.style.fontWeight='';
   apiKeyInput.style.borderColor='';
-  localStorage.setItem('mistral_api_key',k);
+  apiKeyMemory=k;
+  const keyPersisted=safeLocalSet('mistral_api_key',k);
   // invalide le cache pour forcer un nouveau test
-  localStorage.removeItem(TESTED_MODELS_KEY);
+  localStorage.removeItem(TESTED_MODELS_KEY); modelsMemoryCache=null; modelsMemoryKeyHash='';
   localStorage.removeItem(TESTED_MODELS_KEY_HASH);
   refreshKeyStatus();
   keyOverlay.hidden=true;
-  statusHint.textContent='Clé enregistrée !';
+  statusHint.textContent=keyPersisted?'Clé enregistrée !':'⚠️ Stockage du téléphone plein : clé gardée pour cette session seulement';
   // Lance la mise à jour des modèles juste après
   setTimeout(()=>{
     openModelPanel();
@@ -2548,8 +2551,9 @@ deleteKeyBtn.addEventListener('click',()=>{
   // continue avec suppression storage ci-dessous
 
   if(confirm('Supprimer la clé API ?')){
+    apiKeyMemory='';
     localStorage.removeItem('mistral_api_key');
-    localStorage.removeItem(TESTED_MODELS_KEY);
+    localStorage.removeItem(TESTED_MODELS_KEY); modelsMemoryCache=null; modelsMemoryKeyHash='';
     localStorage.removeItem(TESTED_MODELS_KEY_HASH);
     apiKeyInput.value='';
     refreshKeyStatus();
@@ -2657,7 +2661,7 @@ fileInput.addEventListener('change', (e)=>{ const f=e.target.files[0]; if(f) han
 function clearAttachedFile(){ attachedFile=null; attachedImageUrl=null; fileInput.value=''; filePreview.hidden=true; statusHint.textContent='Prêt'; statusHint.style.display='none';}
 
 function loadAgents(){try{return JSON.parse(localStorage.getItem(AGENTS_KEY)||'[]');}catch{return [];}}
-function saveAgents(l){localStorage.setItem(AGENTS_KEY,JSON.stringify(l));}
+function saveAgents(l){ if(!safeLocalSet(AGENTS_KEY,JSON.stringify(l))) statusHint.textContent='⚠️ Stockage du téléphone plein : agent non sauvegardé'; }
 function loadActiveAgentId(){return localStorage.getItem(ACTIVE_AGENT_KEY);}
 function saveActiveAgentId(id){if(id) localStorage.setItem(ACTIVE_AGENT_KEY,id); else localStorage.removeItem(ACTIVE_AGENT_KEY);}
 agents=loadAgents(); activeAgentId=loadActiveAgentId();
@@ -3136,7 +3140,7 @@ function updateAgentLabel(){
   }
 }
 function updateModelBadge(){
-  document.getElementById('modelCurrent').textContent=`Modèle actuel: ${MODEL}`;
+  document.getElementById('modelCurrent').textContent=`Modèle actuel: ${MODEL||'—'}`;
   updateModelLabel();
 }
 
@@ -3171,20 +3175,78 @@ const modelClose=document.getElementById('modelClose');
 let isTestingModels=false;
 const TESTED_MODELS_KEY='mistral_tested_models';
 const TESTED_MODELS_KEY_HASH='mistral_tested_models_keyhash';
+let modelsMemoryCache=null;
+let modelsMemoryKeyHash='';
 
 function getKeyHash(k){ return k.slice(0,8)+'_'+k.length; }
 
+function normalizeModels(list){
+  if(!Array.isArray(list)) return [];
+  const seen=new Set(); const out=[];
+  for(const m of list){
+    const id=typeof m==='string'?m:(m&&m.id);
+    if(!id||seen.has(id)) continue;
+    seen.add(id);
+    out.push(typeof m==='string'?{id}:{id, owned_by:m.owned_by, created:m.created});
+  }
+  return out;
+}
 function loadCachedModels(){
+  const hash=getKeyHash(getApiKey());
+  if(modelsMemoryCache && modelsMemoryKeyHash===hash) return modelsMemoryCache;
   try{
     const cached=JSON.parse(localStorage.getItem(TESTED_MODELS_KEY)||'null');
-    const hash=localStorage.getItem(TESTED_MODELS_KEY_HASH);
-    if(cached && hash===getKeyHash(getApiKey())) return cached;
+    if(cached && localStorage.getItem(TESTED_MODELS_KEY_HASH)===hash) return normalizeModels(cached);
   }catch{}
   return null;
 }
 function saveCachedModels(models){
-  localStorage.setItem(TESTED_MODELS_KEY, JSON.stringify(models));
-  localStorage.setItem(TESTED_MODELS_KEY_HASH, getKeyHash(getApiKey()));
+  const clean=normalizeModels(models);
+  modelsMemoryCache=clean;
+  modelsMemoryKeyHash=getKeyHash(getApiKey());
+  // Ids seuls : quelques centaines d'octets, pas les objets complets.
+  const payload=JSON.stringify(clean.map(m=>m.id));
+  if(safeLocalSet(TESTED_MODELS_KEY,payload) && safeLocalSet(TESTED_MODELS_KEY_HASH,modelsMemoryKeyHash)) return true;
+  // Stockage plein : libérer l'ancien cache modèles puis réessayer une fois.
+  try{ localStorage.removeItem(TESTED_MODELS_KEY); localStorage.removeItem(TESTED_MODELS_KEY_HASH); }catch{}
+  return safeLocalSet(TESTED_MODELS_KEY,payload) && safeLocalSet(TESTED_MODELS_KEY_HASH,modelsMemoryKeyHash);
+}
+function selectModel(id){
+  MODEL=id;
+  const persisted=safeLocalSet(MODEL_KEY,MODEL);
+  updateModelBadge();
+  updateModelFooter();
+  return persisted;
+}
+function pickDefaultModel(working){
+  if(working.some(m=>m.id===MODEL)) return MODEL;
+  const prefs=['mistral-large-latest','mistral-medium-latest','mistral-small-latest','ministral-8b-latest','open-mistral-nemo','codestral-latest'];
+  for(const id of prefs){ if(working.some(m=>m.id===id)) return id; }
+  return working[0].id;
+}
+function applyWorkingModels(working,isFallback=false){
+  if(!working.length) return false;
+  const modelPersisted=selectModel(pickDefaultModel(working));
+  const cachePersisted=saveCachedModels(working);
+  if(modelPersisted && cachePersisted){
+    renderModelList(working,isFallback);
+    setTimeout(()=>{ const ov=document.getElementById('modelOverlay'); if(ov) ov.hidden=true; },350);
+  }else{
+    // Quota local plein (navigation normale) : les modèles trouvés restent
+    // utilisables tout de suite, on garde la liste ouverte pour le montrer.
+    renderModelList(working,isFallback,'⚠️ Stockage du téléphone plein : modèles utilisables maintenant, mais la liste et le modèle choisi peuvent ne pas rester après fermeture. Supprime d’anciennes discussions pour libérer de la place.');
+    statusHint.textContent='⚠️ Stockage du téléphone plein : modèles gardés pour cette session';
+  }
+  return true;
+}
+function isChatModel(m){
+  const id=(m&&m.id||'').toLowerCase();
+  if(!id) return false;
+  if(m.capabilities && 'completion_chat' in m.capabilities) return !!m.capabilities.completion_chat;
+  return !/(embed|moderation|ocr|voxtral|transcri|audio|speech|classification)/.test(id);
+}
+function mistralErrorMessage(text,status){
+  try{ const j=JSON.parse(text); return j.message||j.detail||('Erreur '+status); }catch{ return (text||('Erreur '+status)).slice(0,160); }
 }
 
 async function fetchModels(){
@@ -3196,108 +3258,104 @@ async function fetchModels(){
   if(retestBtn){ retestBtn.disabled=true; retestBtn.textContent='⏳ Test...'; }
   const modelCloseBtn=document.getElementById('modelClose');
   if(modelCloseBtn){ modelCloseBtn.disabled=true; modelCloseBtn.style.opacity='0.3'; modelCloseBtn.style.pointerEvents='none'; }
-  modelList.innerHTML='<div style="padding:12px;font-size:0.85rem;color:var(--text-muted)"><div>Test de tous les modèles avec ta clé…<br/><span style="font-size:0.75rem">Ne ferme pas cette page pendant le test</span></div><div id="modelProgress" style="margin-top:10px;font-size:0.78rem;line-height:1.5"></div></div>';
+  modelList.innerHTML='<div style="padding:12px;font-size:0.85rem;color:var(--text-muted)"><div>Test des modèles de chat avec ta clé…<br/><span style="font-size:0.75rem">Ne ferme pas cette page pendant le test</span></div><div id="modelProgress" style="margin-top:10px;font-size:0.78rem;line-height:1.5"></div></div>';
   try{
-    const res=await fetch('https://api.mistral.ai/v1/models',{headers:{'Authorization':`Bearer ${apiKey}`}});
-    if(!res.ok){ throw new Error(await res.text()); }
-    const data=await res.json();
-    let models=data.data||data.models||[];
-    models=models.sort((a,b)=> (a.id||'').localeCompare(b.id||''));
-    if(!models.length) throw new Error('Aucun modèle');
-    let chatModels=models.filter(m=>!m.id.toLowerCase().includes('embed')).map(m=>({id:m.id, owned_by:m.owned_by, created:m.created}));
-    const working=await filterWorkingModels(apiKey, chatModels);
-    if(working.length===0){
-      modelList.innerHTML='<p class="model-empty">Aucun modèle disponible avec cette clé.<br/>Vérifie ton abonnement sur console.mistral.ai</p>';
-      saveCachedModels([]);
-    } else {
-      saveCachedModels(working);
-      // Si aucun modèle enregistré ou modèle actuel plus dans la liste, prend le 1er après test
-      if(working.length>0){
-        const hasCurrent = working.some(m=>m.id===MODEL);
-        const hasStored = localStorage.getItem(MODEL_KEY);
-        if(!hasStored || !hasCurrent){
-          MODEL = working[0].id;
-          localStorage.setItem(MODEL_KEY, MODEL);
-          updateModelBadge();
-          updateModelFooter();
-        }
+    let chatModels=null;
+    let listError='';
+    try{
+      const res=await fetch('https://api.mistral.ai/v1/models',{headers:{'Authorization':`Bearer ${apiKey}`}});
+      if(!res.ok) throw new Error(mistralErrorMessage(await res.text(),res.status));
+      const data=await res.json();
+      const models=(data.data||data.models||[]).slice().sort((a,b)=>(a.id||'').localeCompare(b.id||''));
+      if(!models.length) throw new Error('Aucun modèle');
+      chatModels=models.filter(isChatModel).map(m=>({id:m.id, owned_by:m.owned_by, created:m.created}));
+    }catch(e){ listError=e.message||String(e); }
+
+    if(chatModels){
+      const {working,rateLimited}=await filterWorkingModels(apiKey,chatModels);
+      if(applyWorkingModels(working)) return;
+      const cached=loadCachedModels();
+      if(cached && cached.length){
+        renderModelList(cached,false,rateLimited?'⚠️ Limite Mistral atteinte pendant le test : ancienne liste conservée, réessaie dans une minute.':'⚠️ Aucun modèle confirmé pendant ce test : ancienne liste conservée.');
+      }else{
+        modelList.innerHTML=rateLimited
+          ? '<p class="model-empty">Limite Mistral atteinte pendant le test.<br/>Réessaie dans une minute avec Mise à jour.</p>'
+          : '<p class="model-empty">Aucun modèle disponible avec cette clé.<br/>Vérifie ton abonnement sur console.mistral.ai</p>';
       }
-      if(working.length>0){
-        MODEL = working[0].id;
-        localStorage.setItem(MODEL_KEY, MODEL);
-        updateModelBadge();
-        updateModelFooter();
-        renderModelList(working);
-        setTimeout(()=>{ const ov=document.getElementById('modelOverlay'); if(ov) ov.hidden=true; }, 350);
-      } else {
-        renderModelList(working);
-      }
+      return;
     }
-  }catch(e){
-    const fallback=DEFAULT_MODELS.filter(id=>!id.includes('embed')).map(id=>({id}));
-    const working=await filterWorkingModels(apiKey, fallback, true);
-    if(working.length>0){ 
-      saveCachedModels(working);
-      if(working.length>0){
-        const hasCurrent = working.some(m=>m.id===MODEL);
-        const hasStored = localStorage.getItem(MODEL_KEY);
-        if(!hasStored || !hasCurrent){
-          MODEL = working[0].id;
-          localStorage.setItem(MODEL_KEY, MODEL);
-          updateModelBadge();
-          updateModelFooter();
-        }
-      }
-      if(working.length>0){
-        MODEL = working[0].id;
-        localStorage.setItem(MODEL_KEY, MODEL);
-        updateModelBadge();
-        updateModelFooter();
-        renderModelList(working, true);
-        setTimeout(()=>{ const ov=document.getElementById('modelOverlay'); if(ov) ov.hidden=true; }, 350);
-      } else {
-        renderModelList(working, true);
-      }
+
+    // Liste Mistral injoignable seulement : repli sur les modèles par défaut.
+    const fallback=DEFAULT_MODELS.map(id=>({id})).filter(isChatModel);
+    const {working}=await filterWorkingModels(apiKey,fallback);
+    if(applyWorkingModels(working,true)) return;
+    const cached=loadCachedModels();
+    if(cached && cached.length){
+      renderModelList(cached,false,'⚠️ Impossible de lister les modèles ('+listError.slice(0,120)+') : ancienne liste conservée.');
+    }else{
+      modelList.innerHTML='';
+      const p=document.createElement('p'); p.className='model-empty';
+      p.textContent='Erreur : '+listError.slice(0,160)+' — Impossible de lister les modèles';
+      modelList.appendChild(p);
     }
-    else { modelList.innerHTML=`<p class="model-empty">Erreur : ${e.message.slice(0,120)}<br/>Impossible de lister les modèles</p>`; }
-  } finally {
+  }finally{
     isTestingModels=false;
     const rb=document.getElementById('retestModelsBtn'); if(rb){ rb.disabled=false; rb.textContent='🔄 Mise à jour'; }
     const mc=document.getElementById('modelClose'); if(mc){ mc.disabled=false; mc.style.opacity='1'; mc.style.pointerEvents='auto'; }
   }
 }
 async function testSingleModel(apiKey, modelId){
-  if(modelId.toLowerCase().includes('embed')) return false;
+  if(!isChatModel({id:modelId})) return {ok:false,status:0};
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),3500);
   try{
-    const controller=new AbortController();
-    const timeout=setTimeout(()=>controller.abort(), 3500);
     const res=await fetch('https://api.mistral.ai/v1/chat/completions',{
       method:'POST',
       headers:{'Content-Type':'application/json','Authorization':`Bearer ${apiKey}`},
       body:JSON.stringify({model:modelId, messages:[{role:'user', content:'hi'}], max_tokens:1, temperature:0}),
       signal:controller.signal
     });
-    clearTimeout(timeout);
-    return res.ok;
+    return {ok:res.ok,status:res.status};
   }catch(err){
-    return false;
+    return {ok:false,status:0};
+  }finally{
+    clearTimeout(timeout);
   }
 }
 
-async function filterWorkingModels(apiKey, models, showProgress=false){
+async function filterWorkingModels(apiKey, models){
   const working=[];
   const progressEl=document.getElementById('modelProgress');
   const total=models.length;
-  const BATCH=5;
+  const BATCH=3;
+  const rateLimitedModels=[];
+  const showProgress=(done)=>{
+    if(progressEl) progressEl.innerHTML=`⚡ Test rapide ${done}/${total} — ${working.length} OK`;
+  };
+  showProgress(0);
   for(let i=0;i<models.length;i+=BATCH){
-    const batch=models.slice(i, i+BATCH);
-    if(progressEl){
-      progressEl.innerHTML=`⚡ Test rapide ${Math.min(i+BATCH,total)}/${total} — ${working.length} OK<br/><span style="font-size:0.7rem;opacity:0.8">${batch.map(b=>b.id).join(', ')}</span>`;
+    const batch=models.slice(i,i+BATCH);
+    const results=await Promise.all(batch.map(async m=>({m,...await testSingleModel(apiKey,m.id)})));
+    for(const r of results){
+      if(r.ok) working.push(r.m);
+      else if(r.status===429) rateLimitedModels.push(r.m);
     }
-    const results=await Promise.all(batch.map(m=>testSingleModel(apiKey, m.id).then(ok=>({m, ok}))));
-    results.forEach(r=>{ if(r.ok) working.push(r.m); });
+    showProgress(Math.min(i+BATCH,total));
   }
-  return working;
+  // Un 429 ne prouve pas qu'un modèle est inutilisable : un réessai séquentiel.
+  let rateLimited=0;
+  if(rateLimitedModels.length){
+    if(progressEl) progressEl.innerHTML=`⚡ Limite atteinte : réessai de ${rateLimitedModels.length} modèle(s)… — ${working.length} OK`;
+    await new Promise(r=>setTimeout(r,1500));
+    for(const m of rateLimitedModels){
+      const r=await testSingleModel(apiKey,m.id);
+      if(r.ok) working.push(m);
+      else if(r.status===429) rateLimited++;
+    }
+    showProgress(total);
+  }
+  working.sort((a,b)=>a.id.localeCompare(b.id));
+  return {working,rateLimited};
 }
 function getModelDescription(id){
   const d={
@@ -3347,6 +3405,12 @@ function renderModelList(models, isFallback=false, errorMsg=''){
     modelList.innerHTML='<p class="model-empty">Aucun modèle compatible trouvé<br/>Clique sur Mise à jour pour retester</p>';
     return;
   }
+  if(errorMsg){
+    const notice=document.createElement('div');
+    notice.style.cssText='padding:10px 12px;font-size:0.78rem;line-height:1.45;color:var(--text);border-bottom:1px solid var(--border)';
+    notice.textContent=errorMsg;
+    modelList.appendChild(notice);
+  }
   const info=document.createElement('div'); info.style.padding='8px 12px'; info.style.fontSize='0.75rem'; info.style.color='var(--text-muted)'; info.style.borderBottom='1px solid var(--border)';
   info.textContent=`${models.length} modèle(s) fonctionnel(s) avec ta clé`;
   modelList.appendChild(info);
@@ -3360,7 +3424,7 @@ function renderModelList(models, isFallback=false, errorMsg=''){
     body.appendChild(title); body.appendChild(desc); body.appendChild(meta);
     const badge=document.createElement('span'); badge.className='model-badge'; badge.textContent=m.id===MODEL?'Actif':'Choisir'; badge.style.marginTop='2px';
     div.appendChild(body); div.appendChild(badge);
-    div.addEventListener('click',()=>{ MODEL=m.id; localStorage.setItem(MODEL_KEY, MODEL); updateModelBadge(); updateModelFooter(); renderModelList(models, isFallback, errorMsg); setTimeout(()=>modelOverlay.hidden=true,200); });
+    div.addEventListener('click',()=>{ selectModel(m.id); renderModelList(models, isFallback, errorMsg); setTimeout(()=>modelOverlay.hidden=true,200); });
     modelList.appendChild(div);
   });
 }
@@ -3617,7 +3681,7 @@ const historyList=document.getElementById('historyList');
 const historyClose=document.getElementById('historyClose');
 const clearAllHistoryBtn=document.getElementById('clearAllHistory');
 function loadHistory(){try{return JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]');}catch{return [];}}
-function saveHistory(l){localStorage.setItem(HISTORY_KEY,JSON.stringify(l));}
+function saveHistory(l){ if(!safeLocalSet(HISTORY_KEY,JSON.stringify(l))) statusHint.textContent='⚠️ Stockage du téléphone plein : discussion non sauvegardée'; }
 function getTitle(m){const f=m.find(x=>x.role==='user');if(!f) return 'Discussion vide';const t=f.content.trim().replace(/\s+/g,' ');return t.length>48?t.slice(0,48)+'…':t;}
 function archiveCurrent(){
   if(!conversation.length) return false;
